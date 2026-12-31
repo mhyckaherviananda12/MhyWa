@@ -110,7 +110,7 @@ public class LinkService extends Service {
             try {
                 Engine.configure(Prefs.config(this));
                 long offset = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000;
-                Engine.start(folder(this).getAbsolutePath(), offset, new Phone(this::refresh));
+                Engine.start(folder(this).getAbsolutePath(), offset, new Phone(getApplicationContext(), this::refresh));
                 refresh();
             } catch (Exception e) {
                 Log.e("MhyWa", "Mesin gagal menyala", e);

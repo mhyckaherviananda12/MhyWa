@@ -77,8 +77,22 @@ for i in 1 2 3; do
 done
 periksa "tombol kembali menutup obrolan dulu" "String(document.querySelector('#roomBox').hidden && !document.querySelector('#tabChat').hidden)" "true"
 js "document.querySelector('#chatFilter [data-tab=set]').click(); 'ok'" >/dev/null; sleep 3
-periksa "pengaturan tampil" "document.querySelector('#chatTitle').textContent + ' ' + document.querySelector('#meState').textContent + ' ' + document.querySelector('#usage').textContent.length" "^Pengaturan Sambungan dimatikan [1-9]"
+periksa "halaman Anda tampil" "document.querySelector('#chatTitle').textContent + ' ' + document.querySelector('#meState').textContent + ' ' + document.querySelector('#usage').textContent.length" "^Anda Sambungan dimatikan [1-9]"
 layar 22_atur
+
+# 4b. Rekaman suara dan kamera sungguhan di HP, hasilnya ditampung halaman
+adb shell pm grant $PKG android.permission.RECORD_AUDIO
+js "window.__rek=''; window.onRecord=function(s,f,d){window.__rek+=s+(d>1?' panjang':'')+';'}; Android.startRecord(); 'ok'" >/dev/null; sleep 4
+js "Android.stopRecord(true); 'ok'" >/dev/null; sleep 2
+periksa "rekaman suara jalan" "window.__rek" "^mulai;selesai panjang;$"
+js "window.__foto=''; window.onAttach=function(e,f){if(e||f)window.__foto=e||f.mime+' '+(f.size>2000)}; Android.takePhoto(); 'ok'" >/dev/null; sleep 8
+for i in 1 2 3; do python3 ci/ui.py has "^(NEXT|Next|While using the app)$" >/dev/null 2>&1 && python3 ci/ui.py tap "^(NEXT|Next|While using the app)$"; sleep 1; done
+layar 23_kamera
+adb shell input keyevent KEYCODE_CAMERA; sleep 6
+layar 24_jepret
+python3 ci/ui.py tap "^(Done|OK|Selesai)$"; sleep 6
+ke_aplikasi
+periksa "foto dari kamera siap dikirim" "window.__foto" "^image/jpeg true$"
 
 # 5. Dinyalakan lagi. Mesinnya tahu nomor ini belum tertaut, jadi halamannya kembali ke QR.
 js "document.querySelector('#power').click(); 'ok'" >/dev/null

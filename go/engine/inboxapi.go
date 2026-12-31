@@ -80,6 +80,8 @@ type msgRow struct {
 	State     int        `json:"state,omitempty"`
 	Del       int        `json:"del,omitempty"`
 	Edited    bool       `json:"edited,omitempty"`
+	Fwd       bool       `json:"fwd,omitempty"`
+	Tags      []string   `json:"tags,omitempty"`
 	Seen      bool       `json:"seen,omitempty"`
 	Reacts    []reactRow `json:"reacts,omitempty"`
 }
@@ -100,6 +102,8 @@ type chatArgs struct {
 	Chat    string `json:"chat"`
 	ID      string `json:"id"`
 	Text    string `json:"text"`
+	To      string `json:"to"`    // tujuan penerusan
+	Plain   bool   `json:"plain"` // tanpa tanda diteruskan
 	Quote   string `json:"quote"`
 	QuoteIn string `json:"quoteIn"` // obrolan asal kutipannya, dipakai saat membalas status
 	Emoji   string `json:"emoji"`
@@ -162,6 +166,20 @@ func chatDo(x *inbox, b *bridge, online bool, method string, a chatArgs) (any, e
 		return true, x.removeFile(a.Chat, a.ID)
 	case "contacts":
 		return x.people(b), nil
+	case "calls":
+		return x.calls()
+	case "stickers":
+		return x.stickers()
+	case "readAll":
+		if !online {
+			b = nil
+		}
+		return true, x.readAll(b)
+	case "about":
+		if b == nil { // sambungannya mati, tidak ada kontak untuk mencari namanya
+			return map[string]any{}, nil
+		}
+		return b.about(a.Chat, online)
 	}
 	if b == nil || !online {
 		if method == "open" || method == "seen" {
@@ -180,6 +198,10 @@ func chatDo(x *inbox, b *bridge, online bool, method string, a chatArgs) (any, e
 		return b.chatSend(ctx, a)
 	case "sendFile":
 		return b.chatSendFile(ctx, a)
+	case "sendVoice":
+		return b.chatSendVoice(ctx, a)
+	case "forward":
+		return b.chatForward(ctx, a)
 	case "download":
 		return b.chatDownload(ctx, a.Chat, a.ID)
 	case "react":
@@ -234,18 +256,22 @@ func roomName(id string) string {
 	case types.GroupServer:
 		return "Grup"
 	case types.DefaultUserServer:
-		return "+" + user
+		return phoneText(user)
 	}
 	return "Tanpa nama"
 }
 
-const msgColumns = `n,id,sender,who,mine,at,kind,text,name,mime,size,secs,w,h,bg,thumb,quote,quotewho,quotetext,file,state,del,edited,seen,wave`
+const msgColumns = `n,id,sender,who,mine,at,kind,text,name,mime,size,secs,w,h,bg,thumb,quote,quotewho,quotetext,file,state,del,edited,seen,wave,fwd,tags`
 
 func scanMsg(rows interface{ Scan(...any) error }) (msgRow, error) {
 	var m msgRow
 	var thumb, wave []byte
+	var tags string
 	err := rows.Scan(&m.N, &m.ID, &m.Sender, &m.Who, &m.Mine, &m.At, &m.Kind, &m.Text, &m.Name, &m.Mime, &m.Size, &m.Secs, &m.W, &m.H, &m.Bg, &thumb,
-		&m.Quote, &m.QuoteWho, &m.QuoteText, &m.File, &m.State, &m.Del, &m.Edited, &m.Seen, &wave)
+		&m.Quote, &m.QuoteWho, &m.QuoteText, &m.File, &m.State, &m.Del, &m.Edited, &m.Seen, &wave, &m.Fwd, &tags)
+	if tags != "" {
+		_ = json.Unmarshal([]byte(tags), &m.Tags)
+	}
 	if len(thumb) > 0 {
 		m.Thumb = base64.StdEncoding.EncodeToString(thumb)
 	}
@@ -481,8 +507,12 @@ func (b *bridge) quoting(a chatArgs) (*waE2E.ContextInfo, error) {
 	return ci, nil
 }
 
+type sentRow struct {
+	ID string `json:"id"`
+}
+
 // deliverChat mengirim pesan yang ditulis di aplikasi.
-func (b *bridge) deliverChat(ctx context.Context, room string, m *waE2E.Message) (any, error) {
+func (b *bridge) deliverChat(ctx context.Context, room string, m *waE2E.Message) (*sentRow, error) {
 	to, err := b.view.address(room)
 	if err != nil {
 		return nil, err
@@ -493,7 +523,7 @@ func (b *bridge) deliverChat(ctx context.Context, room string, m *waE2E.Message)
 		return nil, userError("Pesannya gagal terkirim. Cek sambungan internetnya, lalu coba lagi.")
 	}
 	b.recordSent(to, res.ID, m)
-	return map[string]any{"id": res.ID}, nil
+	return &sentRow{ID: res.ID}, nil
 }
 
 func (b *bridge) chatSend(ctx context.Context, a chatArgs) (any, error) {
@@ -581,7 +611,11 @@ func (b *bridge) chatSendFile(ctx context.Context, a chatArgs) (any, error) {
 		m.DocumentMessage = &waE2E.DocumentMessage{URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath), MediaKey: up.MediaKey, FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
 			FileLength: size, Mimetype: proto.String(mime), FileName: proto.String(name), Title: proto.String(name), Caption: caption, ContextInfo: ci}
 	}
-	return b.deliverChat(ctx, a.Chat, m)
+	sent, err := b.deliverChat(ctx, a.Chat, m)
+	if err == nil {
+		b.view.keep(a.Chat, sent.ID, mime, a.Name, data)
+	}
+	return sent, err
 }
 
 func (b *bridge) chatReact(ctx context.Context, a chatArgs) error {
@@ -660,6 +694,28 @@ func (b *bridge) chatOlder(room string) error {
 	return nil
 }
 
+// mediaName adalah nama berkas media di HP ini, tidak memuat nomor siapa pun.
+func mediaName(key, mime, name string) string {
+	sum := sha256.Sum256([]byte(key))
+	return hex.EncodeToString(sum[:16]) + "." + extFor(mime, name)
+}
+
+// keep menyimpan media yang baru dikirim, supaya tidak perlu diunduh lagi untuk dilihat.
+func (x *inbox) keep(room, id, mime, title string, data []byte) {
+	folder := filepath.Join(x.dir, "media")
+	name := mediaName(room+"|"+id, mime, title)
+	if os.MkdirAll(folder, 0o700) != nil || os.WriteFile(filepath.Join(folder, name), data, 0o600) != nil {
+		return
+	}
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if x.exec(`UPDATE msgs SET file=? WHERE chat=? AND id=?`, name, room, id) == 0 {
+		x.drop(name)
+		return
+	}
+	x.changed(room)
+}
+
 var fetching sync.Map
 
 // chatDownload mengunduh satu media, hanya saat diminta.
@@ -687,8 +743,7 @@ func (b *bridge) chatDownload(ctx context.Context, room, id string) (any, error)
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return nil, err
 	}
-	sum := sha256.Sum256([]byte(key))
-	name := hex.EncodeToString(sum[:16]) + "." + extFor(s.Mime, s.Name)
+	name := mediaName(key, s.Mime, s.Name)
 	path := filepath.Join(folder, name)
 	defer os.Remove(path + ".part")
 	err = b.fetchTo(ctx, file, path+".part")
@@ -876,10 +931,14 @@ func (b *bridge) learnGroups() {
 		return
 	}
 	for _, g := range list {
+		if g.IsParent { // induk komunitas bukan tempat mengobrol
+			continue
+		}
 		b.view.mu.Lock()
 		b.ensure(g.JID.ToNonAD().String(), g.JID)
 		b.view.mu.Unlock()
 		b.view.rename(g.JID, g.Name)
+		b.view.setMembers(g)
 	}
 }
 
@@ -1020,6 +1079,9 @@ func (b *bridge) history(v *events.HistorySync, parse func(types.JID, *webMessag
 	x.tidy(b.now())
 	x.version.Add(1)
 	x.mu.Unlock()
+	for _, c := range v.Data.GetCallLogRecords() {
+		b.callLog(c)
+	}
 	if total > 0 {
 		logs.add("Riwayat chat dari HP utama sudah masuk")
 	}

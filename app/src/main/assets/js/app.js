@@ -78,10 +78,10 @@
     if (s.number) try { localStorage.setItem('nomor', s.number); } catch (e) { /* tampil saat tersambung saja */ }
     var number = s.number;
     if (!number) try { number = localStorage.getItem('nomor'); } catch (e) { /* belum pernah tersimpan */ }
-    $('meNumber').textContent = number ? '+' + number : 'WhatsApp tertaut';
+    $('meNumber').textContent = number ? Chat.phone(number) : 'WhatsApp tertaut';
     $('meCard').className = 'card me ' + (!enabled ? '' : s.problem ? 'bad' : s.connected ? 'on' : 'wait');
     $('meState').textContent = !enabled ? 'Sambungan dimatikan' : s.problem || (s.connected ? 'Tersambung' : 'Menyambung');
-    if (!$('meFace').firstChild) $('meFace').appendChild(Chat.face('aku', 'Kamu', false));
+    if (!$('meFace').firstChild) $('meFace').appendChild(Chat.face('aku', 'Anda', false));
     $('power').checked = enabled;
     $('rowBattery').classList.toggle('ok', !!info.battery);
     $('battery').hidden = !!info.battery;

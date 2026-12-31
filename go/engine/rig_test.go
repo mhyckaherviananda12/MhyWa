@@ -58,8 +58,9 @@ func (f *fakeWA) BuildReaction(_, _ types.JID, id types.MessageID, r string) *wa
 
 type fakeHost struct{}
 
-func (fakeHost) Event(string, string)             {}
-func (fakeHost) Thumbnail([]byte) ([]byte, error) { return []byte{0xff, 0xd8}, nil }
+func (fakeHost) Event(string, string)                 {}
+func (fakeHost) PcmToOgg([]byte, int) ([]byte, error) { return []byte("OggS-tiruan"), nil }
+func (fakeHost) Thumbnail([]byte) ([]byte, error)     { return []byte{0xff, 0xd8}, nil }
 
 func jpg(w, h int) []byte {
 	var b bytes.Buffer

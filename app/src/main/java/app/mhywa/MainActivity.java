@@ -8,6 +8,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
@@ -17,6 +18,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
@@ -37,6 +39,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -53,6 +56,8 @@ public class MainActivity extends Activity {
 
     private static final int REQ_ATTACH = 3001;
     private static final int REQ_SAVE_MEDIA = 3002;
+    private static final int REQ_CAMERA = 3003;
+    private static final int REQ_MIC = 3004;
     private static final long MAX_ATTACH = 64L * 1024 * 1024;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -60,6 +65,9 @@ public class MainActivity extends Activity {
     private final ExecutorService link = Executors.newSingleThreadExecutor();  // menautkan dan memutus
     private final ExecutorService chats = Executors.newCachedThreadPool();     // supaya unduhan tidak saling menunggu
     private volatile String mediaToSave = "";
+    private File shot;           // tempat foto yang sedang diambil kamera
+    private File voice;          // rekaman yang sedang berjalan
+    private Recorder recorder;
 
     private WebView web;
 
@@ -146,20 +154,18 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_CAMERA) {
+            final File f = shot;
+            shot = null;
+            if (f == null) return;
+            if (res != RESULT_OK) { f.delete(); return; }
+            attach(() -> ChatFiles.photo(f));
+            return;
+        }
         if (res != RESULT_OK || data == null || data.getData() == null) return;
         final Uri u = data.getData();
         if (req == REQ_ATTACH) {
-            callJs("window.onAttach && window.onAttach('', null)");
-            io.execute(() -> {
-                String err = "", json = "null";
-                try {
-                    json = ChatFiles.take(this, LinkService.folder(this), u, nameOf(u), MAX_ATTACH);
-                } catch (Exception e) {
-                    err = e instanceof IOException && e.getMessage() != null ? e.getMessage() : "Berkas itu tidak bisa dibaca";
-                }
-                final String js = "window.onAttach && window.onAttach(" + JSONObject.quote(err) + "," + json + ")";
-                ui.post(() -> callJs(js));
-            });
+            attach(() -> ChatFiles.take(this, LinkService.folder(this), u, nameOf(u), MAX_ATTACH));
         } else if (req == REQ_SAVE_MEDIA) {
             final File from = ChatFiles.file(LinkService.folder(this), mediaToSave);
             io.execute(() -> {
@@ -171,6 +177,69 @@ public class MainActivity extends Activity {
                 ui.post(() -> toast(fin ? "Tersimpan" : "Gagal menyimpan"));
             });
         }
+    }
+
+    /** Siapkan berkas yang akan dikirim. Hasil lewat window.onAttach(galat, {file, name, mime, size}). */
+    private void attach(Callable<String> make) {
+        callJs("window.onAttach && window.onAttach('', null)");
+        io.execute(() -> {
+            String err = "", json = "null";
+            try {
+                json = make.call();
+            } catch (Exception e) {
+                err = e instanceof IOException && e.getMessage() != null ? e.getMessage() : "Berkas itu tidak bisa dibaca";
+            }
+            final String js = "window.onAttach && window.onAttach(" + JSONObject.quote(err) + "," + json + ")";
+            ui.post(() -> callJs(js));
+        });
+    }
+
+    /* ---------------- Rekaman ---------------- */
+
+    private void record() {
+        if (recorder != null) return;
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+            return;
+        }
+        try {
+            voice = ChatFiles.blank(LinkService.folder(this));
+            recorder = new Recorder(voice, () -> ui.post(() -> endRecord(true)));
+            recorder.start();
+            callJs("window.onRecord && window.onRecord('mulai')");
+        } catch (Exception e) {
+            recorder = null;
+            recordFailed(e instanceof IOException && e.getMessage() != null ? e.getMessage() : "Mikrofonnya tidak bisa dipakai");
+        }
+    }
+
+    private void recordFailed(String why) { callJs("window.onRecord && window.onRecord('gagal', " + JSONObject.quote(why) + ")"); }
+
+    private void endRecord(boolean keep) {
+        if (recorder == null) return;
+        double seconds = recorder.stop();
+        recorder = null;
+        if (!keep) {
+            voice.delete();
+            callJs("window.onRecord && window.onRecord('batal')");
+            return;
+        }
+        callJs("window.onRecord && window.onRecord('selesai', " + JSONObject.quote(voice.getName()) + ", " + seconds + ")");
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code != REQ_MIC) return;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) record();
+        else recordFailed("Izin mikrofon belum diberikan. Nyalakan di Info aplikasi MhyWa.");
+    }
+
+    // Keluar dari aplikasi menghentikan rekaman. Hasilnya tetap siap dikirim.
+    @Override
+    protected void onPause() {
+        super.onPause();
+        endRecord(true);
     }
 
     /* ---------------- Lain-lain ---------------- */
@@ -210,6 +279,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (recorder != null) recorder.stop();
+        recorder = null;
         io.shutdown();
         link.shutdown();
         chats.shutdown();
@@ -384,6 +455,29 @@ public class MainActivity extends Activity {
                 pick(i, REQ_ATTACH);
             });
         }
+
+        /** Ambil foto dengan aplikasi kamera HP. Hasilnya sama dengan pickAttach. */
+        @JavascriptInterface public void takePhoto() {
+            ui.post(() -> {
+                try {
+                    shot = ChatFiles.blank(LinkService.folder(MainActivity.this));
+                    Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    Uri to = ChatFiles.fillable(shot);
+                    i.putExtra(MediaStore.EXTRA_OUTPUT, to);
+                    i.setClipData(ClipData.newRawUri("", to));
+                    i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivityForResult(i, REQ_CAMERA);
+                } catch (Exception e) {
+                    MainActivity.this.toast("Kameranya tidak bisa dibuka");
+                }
+            });
+        }
+
+        /** Rekam pesan suara. Kabarnya lewat window.onRecord(keadaan, ...). */
+        @JavascriptInterface public void startRecord() { ui.post(MainActivity.this::record); }
+
+        /** Hentikan rekaman, disimpan untuk dikirim atau dibuang. */
+        @JavascriptInterface public void stopRecord(boolean keep) { ui.post(() -> endRecord(keep)); }
 
         /** Buka media yang sudah diunduh dengan aplikasi lain. */
         @JavascriptInterface public void openMedia(String file, String name, String mime) {

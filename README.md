@@ -7,8 +7,10 @@ Bagian WhatsApp di sini disalin dari MhyAi lalu dipisahkan. Kedua aplikasi berdi
 Yang bisa dilakukan
 
 - Menautkan lewat QR, atau lewat kode kalau WhatsApp-nya ada di HP yang sama
-- Membaca dan membalas chat pribadi dan grup, memberi reaksi, mengirim foto, video, suara, dan berkas sampai 64 MB, serta menarik pesan sendiri
+- Membaca dan membalas chat pribadi dan grup, memberi reaksi, meneruskan pesan, dan menarik pesan sendiri
+- Mengirim foto, video, dan berkas sampai 64 MB, foto langsung dari kamera, pesan suara sampai lima menit, dan stiker yang pernah diunduh
 - Melihat dan membalas status
+- Melihat catatan panggilan. Menelepon dan menjawabnya tetap dari HP utama, karena perangkat tertaut tidak bisa menelepon
 - Mencari chat, menyaring yang belum dibaca, dan memulai chat baru dari kontak
 - Mengambil pesan lama dari HP utama
 

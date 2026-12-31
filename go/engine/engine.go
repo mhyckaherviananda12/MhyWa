@@ -27,6 +27,8 @@ type Host interface {
 	Event(kind string, text string)
 	// Thumbnail membuat cuplikan kecil untuk foto yang dikirim.
 	Thumbnail(image []byte) ([]byte, error)
+	// PcmToOgg menyandikan rekaman 16 bit mono menjadi Ogg Opus untuk pesan suara.
+	PcmToOgg(pcm []byte, sampleRate int) ([]byte, error)
 }
 
 type engineState struct {
@@ -151,6 +153,11 @@ func lineOf(cli *whatsmeow.Client) *line {
 			ctx, cancel := context.WithTimeout(bg, time.Minute)
 			defer cancel()
 			return cli.GetJoinedGroups(ctx)
+		},
+		group: func(j types.JID) (*types.GroupInfo, error) {
+			ctx, cancel := context.WithTimeout(bg, 30*time.Second)
+			defer cancel()
+			return cli.GetGroupInfo(ctx, j)
 		},
 		known: func(chat types.JID) []anchor {
 			return sessionAnchors(dir, chat, cli.Store.GetJID(), cli.Store.GetLID())

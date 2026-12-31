@@ -2,6 +2,7 @@ package engine
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -34,7 +35,8 @@ const inboxSchema = `
 CREATE TABLE IF NOT EXISTS chats(
 	jid TEXT PRIMARY KEY, raw TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL DEFAULT 0,
 	unread INTEGER NOT NULL DEFAULT 0, seen INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0,
-	archived INTEGER NOT NULL DEFAULT 0, muted INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, expiry INTEGER NOT NULL DEFAULT 0);
+	archived INTEGER NOT NULL DEFAULT 0, muted INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, expiry INTEGER NOT NULL DEFAULT 0,
+	members TEXT NOT NULL DEFAULT '', size INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS msgs(
 	n INTEGER PRIMARY KEY, chat TEXT NOT NULL, id TEXT NOT NULL, sender TEXT NOT NULL DEFAULT '', who TEXT NOT NULL DEFAULT '',
 	mine INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL,
@@ -43,6 +45,7 @@ CREATE TABLE IF NOT EXISTS msgs(
 	bg INTEGER NOT NULL DEFAULT 0, thumb BLOB, raw BLOB, wave BLOB, quote TEXT NOT NULL DEFAULT '', quotewho TEXT NOT NULL DEFAULT '',
 	quotetext TEXT NOT NULL DEFAULT '', file TEXT NOT NULL DEFAULT '', state INTEGER NOT NULL DEFAULT 0,
 	gone INTEGER NOT NULL DEFAULT 0, seen INTEGER NOT NULL DEFAULT 0, del INTEGER NOT NULL DEFAULT 0, edited INTEGER NOT NULL DEFAULT 0,
+	fwd INTEGER NOT NULL DEFAULT 0, tags TEXT NOT NULL DEFAULT '',
 	UNIQUE(chat, id));
 CREATE INDEX IF NOT EXISTS msgs_at ON msgs(chat, at, n);
 CREATE TABLE IF NOT EXISTS reacts(chat TEXT NOT NULL, id TEXT NOT NULL, sender TEXT NOT NULL, who TEXT NOT NULL, emoji TEXT NOT NULL, PRIMARY KEY(chat, id, sender));
@@ -121,6 +124,7 @@ type line struct {
 	contacts func() map[types.JID]types.ContactInfo
 	settings func(types.JID) types.LocalChatSettings
 	groups   func() ([]*types.GroupInfo, error)
+	group    func(types.JID) (*types.GroupInfo, error)
 	known    func(chat types.JID) []anchor
 	picture  portrait
 	decrypt  func(*events.Message) (*waE2E.Message, error)
@@ -182,7 +186,7 @@ func (b *bridge) isMe(j types.JID) bool {
 // nameOf memakai nama di kontak HP, lalu nama yang dipasang orangnya, lalu nomornya.
 func (b *bridge) nameOf(j types.JID, push string) string {
 	if b.isMe(j) {
-		return "Kamu"
+		return "Anda"
 	}
 	j = b.person1(j)
 	c := types.ContactInfo{}
@@ -195,9 +199,29 @@ func (b *bridge) nameOf(j types.JID, push string) string {
 		}
 	}
 	if j.Server == types.DefaultUserServer {
-		return "+" + j.User
+		return phoneText(j.User)
 	}
 	return "Tanpa nama"
+}
+
+// phoneText menulis nomor seperti WhatsApp, misalnya +62 812-3456-7890.
+func phoneText(user string) string {
+	if rest, ok := strings.CutPrefix(user, "62"); ok && len(rest) >= 9 {
+		return "+62 " + rest[:3] + "-" + rest[3:7] + "-" + rest[7:]
+	}
+	return "+" + user
+}
+
+// memberName adalah nama di dalam grup. Yang tidak tersimpan di kontak diberi tanda ~ di depan nama buatannya sendiri.
+func (b *bridge) memberName(j types.JID, push string) string {
+	name := b.nameOf(j, push)
+	if b.isMe(j) || strings.HasPrefix(name, "+") || name == "Tanpa nama" || b.line.contact == nil {
+		return name
+	}
+	if c := b.line.contact(b.person1(j)); c.FullName != "" || c.FirstName != "" || c.BusinessName != "" {
+		return name
+	}
+	return "~" + name
 }
 
 // slip adalah satu pesan yang siap disimpan.
@@ -532,19 +556,24 @@ func (b *bridge) put(room string, info types.MessageInfo, m *waE2E.Message, e sl
 	}
 	sender := info.Sender.ToNonAD()
 	who := b.nameOf(sender, info.PushName)
+	if info.IsGroup {
+		who = b.memberName(sender, info.PushName)
+	}
 	mine, state := 0, 0
 	if info.IsFromMe {
-		mine, state, who = 1, 1, "Kamu"
+		mine, state, who = 1, 1, "Anda"
 	}
 	ci := contextOf(openLayers(m))
 	var gone int64
 	if n := ci.GetExpiration(); n > 0 {
 		gone = at.Unix() + int64(n)
 	}
-	for _, s := range ci.GetMentionedJID() {
-		if j, err := types.ParseJID(s); err == nil && j.User != "" {
-			e.text = strings.ReplaceAll(e.text, "@"+j.User, "@"+b.nameOf(j, ""))
-		}
+	var tags []string
+	e.text, tags = b.mentions(e.text, ci)
+	tagged := ""
+	if len(tags) > 0 {
+		list, _ := json.Marshal(tags)
+		tagged = string(list)
 	}
 	quote, quoteWho, quoteText := "", "", ""
 	if q := ci.GetQuotedMessage(); q != nil && ci.GetStanzaID() != "" {
@@ -552,7 +581,9 @@ func (b *bridge) put(room string, info types.MessageInfo, m *waE2E.Message, e sl
 		if j, err := types.ParseJID(ci.GetParticipant()); err == nil && j.User != "" {
 			quoteWho = b.nameOf(j, "")
 		}
-		quoteText = short(describe(q, false), 160)
+		what := describe(q, false)
+		what.text, _ = b.mentions(what.text, contextOf(openLayers(q)))
+		quoteText = short(what, 160)
 	}
 	name := ""
 	if room != statusRoom && !strings.HasSuffix(room, "@"+types.GroupServer) {
@@ -562,7 +593,7 @@ func (b *bridge) put(room string, info types.MessageInfo, m *waE2E.Message, e sl
 				push = ""
 			}
 			if name = b.nameOf(j, push); b.isMe(j) {
-				name = "Kamu (pesan ke diri sendiri)"
+				name = "Anda (pesan ke diri sendiri)"
 			}
 		}
 	}
@@ -574,10 +605,10 @@ func (b *bridge) put(room string, info types.MessageInfo, m *waE2E.Message, e sl
 		delete(x.early, room+info.ID)
 	}
 	waited := x.exec(`DELETE FROM msgs WHERE chat=? AND id=? AND kind='tunggu' AND ?<>'tunggu'`, room, info.ID, e.kind) > 0
-	added := x.exec(`INSERT OR IGNORE INTO msgs(chat,id,sender,who,mine,at,kind,text,name,mime,size,secs,w,h,bg,thumb,raw,wave,quote,quotewho,quotetext,state,gone)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	added := x.exec(`INSERT OR IGNORE INTO msgs(chat,id,sender,who,mine,at,kind,text,name,mime,size,secs,w,h,bg,thumb,raw,wave,quote,quotewho,quotetext,state,gone,fwd,tags)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		room, info.ID, sender.String(), who, mine, at.Unix(), e.kind, e.text, e.name, e.mime, int64(e.size), e.secs, e.w, e.h, e.bg, e.thumb, e.raw, e.wave,
-		quote, quoteWho, quoteText, state, gone)
+		quote, quoteWho, quoteText, state, gone, flagInt(ci.GetIsForwarded()), tagged)
 	if added == 0 {
 		return
 	}
@@ -590,6 +621,21 @@ func (b *bridge) put(room string, info types.MessageInfo, m *waE2E.Message, e sl
 		x.tidy(b.now())
 	}
 	x.changed(room)
+}
+
+// mentions mengganti nomor yang disebut di dalam pesan dengan namanya, dan mengembalikan sebutan yang dipakai.
+func (b *bridge) mentions(text string, ci *waE2E.ContextInfo) (string, []string) {
+	var tags []string
+	for _, s := range ci.GetMentionedJID() {
+		j, err := types.ParseJID(s)
+		if err != nil || j.User == "" || !strings.Contains(text, "@"+j.User) {
+			continue
+		}
+		tag := "@" + b.nameOf(j, "")
+		text = strings.ReplaceAll(text, "@"+j.User, tag)
+		tags = append(tags, tag)
+	}
+	return text, tags
 }
 
 // ensure membuat baris obrolannya bila belum ada, lengkap dengan sematan dan arsipnya. Dipanggil dengan mu terkunci.
@@ -663,7 +709,7 @@ func (b *bridge) reacted(room, id string, info types.MessageInfo, emoji string) 
 	}
 	sender, who := b.person1(info.Sender).String(), b.nameOf(info.Sender, info.PushName)
 	if info.IsFromMe {
-		sender, who = "aku", "Kamu"
+		sender, who = "aku", "Anda"
 	}
 	x.mu.Lock()
 	defer x.mu.Unlock()

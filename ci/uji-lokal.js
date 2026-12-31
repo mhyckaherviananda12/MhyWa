@@ -7,16 +7,16 @@ const chatMock = window => {
   const g = thumb.getContext('2d'); g.fillStyle = '#C96'; g.fillRect(0, 0, 32, 24); g.fillStyle = '#357'; g.fillRect(4, 10, 14, 12);
   const kecil = thumb.toDataURL('image/jpeg').split(',')[1];
   const m = (ago, o) => Object.assign({ n: ++n, id: 'M' + n, sender: SARI, who: 'Sari Dewi', at: now - ago * 60, kind: 'teks' }, o);
-  const kamu = { mine: true, who: 'Kamu', sender: '628111@s.whatsapp.net', state: 3 };
+  const kamu = { mine: true, who: 'Anda', sender: '628111@s.whatsapp.net', state: 3 };
   const rooms = {
     [E1]: [
       m(1500, { text: 'Besok kumpul jam berapa ya?' }), m(1495, { sender: RAKA, who: 'Raka Pratama', text: 'Jam 9 aja di *lab mekatronika*, bawa laporan _yang kemarin_' }),
-      m(40, { sender: RAKA, who: 'Raka Pratama', text: 'Ada yang paham relay?' }),
-      m(39, Object.assign({}, kamu, { state: 2, quote: 'M3', quoteWho: 'Raka Pratama', quoteText: 'Ada yang paham relay?', text: 'Relay itu sakelar yang digerakkan listrik. Arus kecil di kumparan menarik kontak, jadi bisa menyalakan beban besar seperti motor.\n\nContohnya `relay 5V` di Arduino. Baca https://id.wikipedia.org/wiki/Relai.', reacts: [{ e: '👍', who: 'Raka Pratama' }, { e: '🙏', who: 'Sari Dewi' }] })),
+      m(40, { sender: RAKA, who: 'Raka Pratama', text: '@Sari Dewi @Anda ada yang paham relay?', tags: ['@Sari Dewi', '@Anda'] }),
+      m(39, Object.assign({}, kamu, { state: 2, quote: 'M3', quoteWho: 'Raka Pratama', quoteText: '@Sari Dewi @Anda ada yang paham relay?', text: 'Relay itu sakelar yang digerakkan listrik. Arus kecil di kumparan menarik kontak, jadi bisa menyalakan beban besar seperti motor.\n\nContohnya `relay 5V` di Arduino. Baca https://id.wikipedia.org/wiki/Relai.', reacts: [{ e: '👍', who: 'Raka Pratama' }, { e: '🙏', who: 'Sari Dewi' }] })),
       m(30, { kind: 'foto', w: 1200, h: 900, size: 1450000, mime: 'image/jpeg', thumb: kecil, text: 'Rangkaiannya begini' }),
       m(29, Object.assign({}, kamu, { text: 'Rapi banget', quote: 'M5', quoteWho: 'Sari Dewi', quoteText: 'Foto, Rangkaiannya begini' })),
       m(28, Object.assign({}, kamu, { state: 2, kind: 'stiker', size: 48000, mime: 'image/webp' })),
-      m(20, { kind: 'suara', secs: 14, size: 32000, mime: 'audio/ogg', wave: btoa(Array.from({ length: 64 }, (x, i) => String.fromCharCode(Math.round(Math.abs(Math.sin(i * .9) * Math.sin(i * .17 + .4)) * 92) + 4)).join('')) }), m(18, { kind: 'berkas', name: 'Laporan Praktikum RSM 4.pdf', size: 820000, mime: 'application/pdf' }),
+      m(20, { kind: 'suara', secs: 14, size: 32000, mime: 'audio/ogg', wave: btoa(Array.from({ length: 64 }, (x, i) => String.fromCharCode(Math.round(Math.abs(Math.sin(i * .9) * Math.sin(i * .17 + .4)) * 92) + 4)).join('')) }), m(18, { fwd: true, kind: 'berkas', name: 'Laporan Praktikum RSM 4.pdf', size: 820000, mime: 'application/pdf' }),
       m(12, { text: '<img src=x onerror="window.__jebol=1"><b>halo</b>' }), m(11, { sender: RAKA, who: 'Raka Pratama', del: 1, text: 'Eh salah kirim, abaikan ya' }), m(10, { kind: 'sekali', name: 'Foto' }), m(9, { kind: 'lokasi', name: 'Fakultas Teknik UNY', text: 'https://maps.google.com/?q=-7.77,110.38' }),
       m(8, { kind: 'polling', text: 'Kumpul kapan\n• Senin\n• Selasa' }), m(5, { text: 'Langkah pengerjaan. '.repeat(70) }), m(4, Object.assign({}, kamu, { kind: 'sekali', name: 'Foto' })), m(3, { kind: 'info', text: 'Raka Pratama jadi admin' }), m(2, Object.assign({}, kamu, { text: 'Oke, aku yang bawa alatnya', edited: true }))],
     [SARI]: [m(72, { kind: 'panggilan', text: 'Panggilan suara' }), m(70, { text: 'Kak, tugasnya sudah?' }), m(66, Object.assign({}, kamu, { text: 'Sudah, tinggal dicetak' })), m(65, { text: '🔥🔥' }), m(64, { text: 'Jangan lupa ya' })],
@@ -47,14 +47,23 @@ const chatMock = window => {
     sendFile: a => { rooms[a.chat].push(m(0, Object.assign({}, kamu, { kind: 'berkas', name: a.name, size: 5000, text: a.text }))); version++; return {}; },
     download: a => { const x = find(a); x.file = x.kind === 'berkas' ? 'a.pdf' : 'logo.svg'; version++; return { file: x.file }; },
     removeFile: a => { delete find(a).file; version++; return true; },
-    react: a => { find(a).reacts = a.emoji ? [{ e: a.emoji, who: 'Kamu' }] : []; version++; return true; },
+    react: a => { find(a).reacts = a.emoji ? [{ e: a.emoji, who: 'Anda' }] : []; version++; return true; },
     revoke: a => { find(a).del = 1; version++; return true; }, older: a => { if (!rooms[a.chat]) setTimeout(() => { rooms[a.chat] = [m(9100, { text: 'Reuni bulan depan ya' }), m(9090, { sender: RAKA, who: 'Raka Pratama', text: 'Gas' })]; version++; }, 500); return true; },
+    calls: () => ({ calls: [{ id: 'T1', chat: SARI, name: 'Sari Dewi', at: now - 4300, text: 'Panggilan suara', note: 'Tak terjawab' }, { id: 'T2', chat: RAKA, name: 'Raka Pratama', at: now - 90000, text: 'Panggilan video', mine: true }] }),
+    stickers: () => ({ stickers: [{ chat: E1, id: 'M7', file: 'logo.svg' }, { chat: SARI, id: 'M99', file: 'logo.svg' }] }),
+    readAll: () => { Object.keys(unread).forEach(k => { unread[k] = 0; }); version++; return true; },
+    about: a => ({ members: a.chat === E1 ? 'Raka Pratama, Sari Dewi, +62 811-0000-0000, Anda' : 'Sari Dewi, Anda', size: 4 }),
+    forward: a => { rooms[a.to] = rooms[a.to] || []; rooms[a.to].push(m(0, Object.assign({}, kamu, { state: 1, fwd: !a.plain, kind: 'stiker', file: 'logo.svg', mime: 'image/webp' }))); version++; return { id: 'M' + n }; },
+    sendVoice: a => { rooms[a.chat].push(m(0, Object.assign({}, kamu, { state: 1, kind: 'suara', secs: 3, file: 'logo.svg' }))); version++; return { id: 'M' + n }; },
     usage: () => ({ media: penuh ? 3400000 : 0, files: penuh ? 4 : 0, text: 220000, messages: n }), clearMedia: () => { penuh = false; version++; return jawab.usage(); }, wipe: () => { Object.keys(rooms).forEach(k => delete rooms[k]); version++; return {}; }
   };
   Object.assign(window.Android, {
     chatVersion: () => version, mediaBase: () => '', attachBase: () => '', faceBase: () => '',
     chatCall: (id, method, args) => { window.__calls.push('chat ' + method + ' ' + args); try { done(id, '', jawab[method](JSON.parse(args))); } catch (e) { done(id, e.message); } },
     pickAttach: () => setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'foto.jpg', mime: 'image/jpeg', size: 240000 }), 80),
+    takePhoto: () => { window.__calls.push('kamera'); setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'Foto kamera.jpg', mime: 'image/jpeg', size: 310000 }), 80); },
+    startRecord: () => setTimeout(() => window.onRecord('mulai'), 40),
+    stopRecord: keep => { window.__calls.push('rekam ' + keep); setTimeout(() => window.onRecord(keep ? 'selesai' : 'batal', 'rekaman', 3.2), 40); },
     openMedia: (f, name) => window.__calls.push('buka ' + name), saveMedia: (f, name) => window.__calls.push('simpan ' + name), openUrl: u => window.__calls.push('tautan ' + u)
   });
   window.__versi = () => { version++; };
@@ -140,7 +149,7 @@ module.exports = async (page, catat, out) => {
   await layar(412, 915);
   await page.evaluate(() => { window.__set({ connected: true, problem: '' }); });
   await page.$eval('#chatFilter [data-tab="set"]', e => e.click()); await wait(1400);
-  cek('pengaturan menampilkan nomornya', await text('#meNumber') === '+6281234567890' && await text('#meState') === 'Tersambung');
+  cek('pengaturan menampilkan nomornya', await text('#meNumber') === '+62 812-3456-7890' && await text('#meState') === 'Tersambung');
   await foto('hp-atur');
   await page.$eval('#chatScroll', e => { e.scrollTop = 9999; }); await wait(200);
   await foto('hp-atur-bawah');
@@ -154,7 +163,7 @@ module.exports = async (page, catat, out) => {
   cek('dibuka lagi saat mati tetap ke chat', !(await sembunyi('#tabChat')) && (await text('#chatNote')).includes('sedang dimatikan') && await page.$$eval('#chatList .wa-row', l => l.length) > 2);
   await foto('hp-mati');
   await page.$eval('#chatFilter [data-tab="set"]', e => e.click()); await wait(300);
-  cek('nomor tetap tampil saat mati', await text('#meNumber') === '+6281234567890');
+  cek('nomor tetap tampil saat mati', await text('#meNumber') === '+62 812-3456-7890');
   await tekan('#logout'); await wait(100); await tekan('#logout'); await wait(200);
   cek('memutus perlu sambungan', !(await page.evaluate(() => window.__calls.includes('logout'))));
   await tekan('#power'); await wait(600);

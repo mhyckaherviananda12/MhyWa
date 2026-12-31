@@ -31,7 +31,7 @@ func TestPesanMasukTidakDibalas(t *testing.T) {
 		t.Fatal("ada yang terkirim tanpa diminta", r.wa.sent, r.wa.reactions)
 	}
 	list := r.msgs(group)
-	if len(list) != 2 || list[0].Who != "Sari Dewi" || list[0].Mine || list[1].Who != "Kamu" || !list[1].Mine || list[1].Text != "!menu" {
+	if len(list) != 2 || list[0].Who != "Sari Dewi" || list[0].Mine || list[1].Who != "Anda" || !list[1].Mine || list[1].Text != "!menu" {
 		t.Fatalf("%+v", list)
 	}
 	for _, c := range r.chats() {
@@ -55,7 +55,7 @@ func TestBalasDariTampilanChat(t *testing.T) {
 		t.Fatal(r.wa.sent)
 	}
 	list := r.msgs(sari)
-	if m := list[len(list)-1]; !m.Mine || m.Who != "Kamu" || m.QuoteText != "lagi di mana" || m.QuoteWho != "Sari Dewi" || m.State != 1 {
+	if m := list[len(list)-1]; !m.Mine || m.Who != "Anda" || m.QuoteText != "lagi di mana" || m.QuoteWho != "Sari Dewi" || m.State != 1 {
 		t.Fatalf("%+v", m)
 	}
 	if c := r.chats(); c[0].Unread != 0 {
@@ -194,7 +194,7 @@ func TestPesanDitarikDiubahDireaksi(t *testing.T) {
 	if err := r.call("react", map[string]any{"chat": group.String(), "id": "E1", "emoji": "👍"}, nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := r.msgs(group)[0].Reacts; len(got) != 2 || got[1].Who != "Kamu" && got[0].Who != "Kamu" {
+	if got := r.msgs(group)[0].Reacts; len(got) != 2 || got[1].Who != "Anda" && got[0].Who != "Anda" {
 		t.Fatalf("%+v", got)
 	}
 }
@@ -348,7 +348,7 @@ func TestGrupLID(t *testing.T) {
 	if got := contextOf(r.wa.sent[1]).GetParticipant(); got != myLID.String() {
 		t.Fatal(got)
 	}
-	if m := r.msgs(group)[1]; m.Sender != myLID.String() || m.Who != "Kamu" {
+	if m := r.msgs(group)[1]; m.Sender != myLID.String() || m.Who != "Anda" {
 		t.Fatalf("%+v", m)
 	}
 }

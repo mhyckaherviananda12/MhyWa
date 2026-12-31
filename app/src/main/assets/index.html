@@ -58,6 +58,7 @@
       <div class="wa-scroll" id="chatScroll">
         <h2 id="chatTitle">Chat</h2>
         <label class="wa-seek" id="chatSeek"><input id="chatFind" type="text" autocomplete="off" placeholder="Cari nama atau nomor" aria-label="Cari nama atau nomor"></label>
+        <button class="wa-chip" id="onlyNew" hidden>Belum dibaca saja, ketuk untuk semua</button>
         <p class="wa-note" id="chatNote" hidden></p>
         <div class="wa-cards" id="stories" role="group" aria-label="Status" hidden></div>
         <div id="chatList"></div>
@@ -97,9 +98,10 @@
         </div>
       </div>
       <header class="wa-bar">
-        <button class="wa-ic" id="chatHome" aria-label="Kembali"></button>
+        <button class="wa-ic" id="chatMore" aria-label="Pilihan"></button>
+        <button class="wa-ic" id="chatHome" aria-label="Kembali" hidden></button>
         <span class="mid" id="chatSmall" aria-hidden="true">Chat</span>
-        <button class="wa-ic" id="chatUnread" aria-label="Hanya yang belum dibaca" aria-pressed="false"></button>
+        <button class="wa-ic" id="chatCam" aria-label="Kamera"></button>
         <button class="wa-ic go" id="chatNew" aria-label="Chat baru"></button>
       </header>
       <div class="wa-dock"><div class="wa-tabs" id="chatFilter" role="group" aria-label="Bagian"></div></div>
@@ -119,9 +121,11 @@
           <div class="wa-box" id="roomInput">
             <div class="wa-extra" id="replyBar" hidden><div><strong id="replyWho"></strong><span id="replyText"></span></div><button class="wa-ic" id="replyOff" aria-label="Batal membalas"></button></div>
             <div class="wa-extra" id="attachBar" hidden><img id="attachImg" alt="" hidden><div><strong id="attachName"></strong><span id="attachSize"></span></div><button class="wa-ic" id="attachOff" aria-label="Batal mengirim berkas"></button></div>
-            <div class="wa-type"><textarea id="chatText" rows="1" placeholder="Pesan" aria-label="Tulis pesan"></textarea></div>
+            <div class="wa-type"><textarea id="chatText" rows="1" placeholder="Pesan" aria-label="Tulis pesan"></textarea><button id="stickerPick" aria-label="Stiker"></button></div>
+            <div class="wa-rec"><i></i><span id="recTime">0.00</span><em>Merekam</em><button id="recOff" aria-label="Buang rekaman"></button></div>
           </div>
-          <button class="wa-ic go wa-send" id="chatSend" aria-label="Kirim" disabled></button>
+          <button class="wa-ic" id="roomCam" aria-label="Kamera"></button>
+          <button class="wa-ic go wa-send" id="chatSend"></button>
         </div>
       </div>
     </div>

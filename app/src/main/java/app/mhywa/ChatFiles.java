@@ -147,7 +147,33 @@ public class ChatFiles extends ContentProvider {
             throw e;
         }
         String mime = c.getContentResolver().getType(from);
-        return new JSONObject().put("file", to.getName()).put("name", name).put("mime", mime == null ? "" : mime).put("size", to.length()).toString();
+        return ready(to, name, mime == null ? "" : mime);
+    }
+
+    private static String ready(File f, String name, String mime) throws Exception {
+        return new JSONObject().put("file", f.getName()).put("name", name).put("mime", mime).put("size", f.length()).toString();
+    }
+
+    /** Berkas kosong di folder kirim, untuk diisi kamera atau perekam. */
+    static File blank(File engine) throws IOException {
+        File folder = new File(engine, "kirim");
+        if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("Penyimpanan HP penuh");
+        File f = new File(folder, UUID.randomUUID().toString());
+        if (!f.createNewFile()) throw new IOException("Penyimpanan HP penuh");
+        return f;
+    }
+
+    /** Alamat yang boleh diisi aplikasi kamera, hanya untuk satu berkas itu. */
+    static Uri fillable(File f) {
+        return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath("kamera").appendPath(f.getName()).build();
+    }
+
+    /** Foto dari kamera ditegakkan dan dikecilkan dulu, supaya cepat terkirim. */
+    static String photo(File f) throws Exception {
+        byte[] raw = java.nio.file.Files.readAllBytes(f.toPath());
+        if (raw.length == 0) throw new IOException("Fotonya tidak tersimpan, coba lagi");
+        try (OutputStream o = new FileOutputStream(f)) { o.write(Phone.shrink(raw, 1600, 86)); }
+        return ready(f, "Foto kamera.jpg", "image/jpeg");
     }
 
     static void copy(InputStream in, OutputStream out, long most) throws IOException {
@@ -180,6 +206,12 @@ public class ChatFiles extends ContentProvider {
     @Override public boolean onCreate() { return true; }
 
     @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException {
+        List<String> p = u.getPathSegments();
+        if (getContext() != null && p.size() == 2 && "kamera".equals(p.get(0)) && p.get(1).matches(ATTACH)) {
+            File f = new File(LinkService.folder(getContext()), "kirim/" + p.get(1));
+            if (!f.isFile()) throw new FileNotFoundException("tidak ada");
+            return ParcelFileDescriptor.open(f, ParcelFileDescriptor.parseMode(mode));
+        }
         if (!"r".equals(mode)) throw new FileNotFoundException("hanya bisa dibaca");
         return ParcelFileDescriptor.open(of(u), ParcelFileDescriptor.MODE_READ_ONLY);
     }
@@ -201,7 +233,7 @@ public class ChatFiles extends ContentProvider {
 
     @Override public String getType(Uri u) {
         List<String> p = u.getPathSegments();
-        return p.isEmpty() ? null : mimeOf(p.get(0));
+        return p.isEmpty() ? null : "kamera".equals(p.get(0)) ? "image/jpeg" : mimeOf(p.get(0));
     }
 
     @Override public Uri insert(Uri u, ContentValues v) { return null; }

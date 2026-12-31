@@ -25,8 +25,8 @@
 .wa-ic.go { background: var(--acc); color: var(--ink); }
 .wa-ic.go svg { stroke-width: 2.3; }
 
-/* Tombol kembali di daftar hanya ada saat mencari atau memilih kontak, tombol lain tetap di kanan. */
-#chatHome { margin-right: auto; }
+#chatMore, #chatHome { margin-right: auto; }
+#chatMore svg, #roomMenu svg { stroke-width: 3; }
 
 /* Isi memburam saat lewat di bawah bilah atas dan bawah. */
 .wa-side::before, .wa-side::after, .wa-room::before, .wa-room::after { content: ''; position: absolute; left: 0; right: 0; z-index: 2; pointer-events: none; }
@@ -41,7 +41,7 @@
 .wa-bar > * { pointer-events: auto; }
 .wa-bar > .mid { position: absolute; left: 110px; right: 110px; text-align: center; font-size: 17px; line-height: 46px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .wa-side.rolled .mid { opacity: 1; }
-.picks #chatUnread, .picks #chatNew, .plain #chatHome { visibility: hidden; }
+.picks #chatCam, .picks #chatNew { visibility: hidden; }
 .wa h2 { padding: 0 17px 12px; font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.024em; }
 
 /* Foto profil. Kalau tidak ada, orang atau grup digambar dengan warnanya sendiri. */
@@ -100,12 +100,25 @@
 .picks .wa-txt p { min-height: 0; font-size: 14px; line-height: 18px; }
 .picks .wa-txt p:empty, .picks .wa-txt time { display: none; }
 
+/* Lingkaran hijau di foto berarti orangnya punya status baru, abu berarti sudah dilihat. */
+.wa-face.ring { overflow: visible; box-shadow: 0 0 0 2.5px var(--base), 0 0 0 5px #8A8C8C; transform: scale(.9); }
+.wa-face.ring.fresh { box-shadow: 0 0 0 2.5px var(--base), 0 0 0 5.5px var(--acc); }
+.wa-face.ring img { border-radius: 50%; }
+.wa-txt p .sign { display: inline-block; width: 17px; height: 17px; margin-right: 4px; vertical-align: -3px; }
+.wa-row.call { min-height: 72px; align-items: center; }
+.wa-row.call p { display: flex; align-items: center; gap: 6px; }
+.wa-row.call p svg { width: 17px; height: 17px; }
+.wa-row.miss strong { color: #FF8078; }
+.wa-chip { display: block; min-height: 44px; margin: 0 17px 8px; padding: 0 16px; border-radius: 22px; background: #134D37; color: #B9F2D2; font-size: 14px; font-weight: 500; }
+
 /* Tab melayang di bawah. */
 .wa-dock { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 3; display: flex; justify-content: center; padding: 0 18px; transition: transform .3s cubic-bezier(.32, .72, 0, 1), opacity .2s; }
-.wa-tabs { position: relative; flex: 0 1 360px; height: 64px; display: flex; padding: 4px; border-radius: 32px; }
-.wa-tabs > i { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 28px; background: rgba(0, 0, 0, .46); transition: transform .36s cubic-bezier(.34, 1.3, .5, 1); }
+.wa-tabs { position: relative; flex: 0 1 384px; height: 64px; display: flex; padding: 4px; border-radius: 32px; }
+.wa-tabs > i { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 5); border-radius: 28px; background: rgba(0, 0, 0, .46); transition: transform .36s cubic-bezier(.34, 1.3, .5, 1); }
 .wa-tabs button { position: relative; flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; line-height: 14px; font-weight: 500; }
 .wa-tabs button svg { width: 28px; height: 28px; stroke-width: 1.7; }
+.wa-tabs button .wa-face { width: 28px; height: 28px; }
+.wa-tabs button .wa-face svg { width: 16px; height: 16px; stroke: none; }
 .wa-tabs button.on .isi { fill: currentColor; }
 .wa-tabs button.on svg { stroke-width: 2.1; }
 .wa-tabs button em { position: absolute; top: 3px; left: calc(50% + 5px); min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--acc); color: var(--ink); font-size: 12.5px; font-style: normal; font-weight: 600; line-height: 20px; text-align: center; }
@@ -153,6 +166,9 @@
 .wa .wa-tag.gone { color: #FFA9A3; }
 .wa-body { white-space: pre-wrap; }
 .wa-body strong { font-weight: 700; }
+.wa-at { color: #2BD071; font-weight: 500; }
+.wa-sent { display: flex; align-items: center; gap: 5px; margin-bottom: 2px; color: rgba(255, 255, 255, .6); font-size: 13px; line-height: 18px; font-style: italic; }
+.wa-sent svg { width: 14px; height: 14px; }
 .wa-body a { padding: 0; display: inline; color: #6FD8A0; text-decoration: none; }
 .wa-body code { font: 14px/1.5 ui-monospace, monospace; background: rgba(0, 0, 0, .3); border-radius: 6px; padding: 1px 5px; }
 .wa-body code.block { display: block; white-space: pre-wrap; padding: 9px 11px; margin: 5px 0; border-radius: 11px; }
@@ -184,6 +200,8 @@
 .m.out .bare .wa-meta:not(.over) { margin-left: auto; }
 .wa-pic.st.has { background: none; border-radius: 0; }
 .wa-pic.st img { object-fit: contain; }
+.wa-fwd { flex: none; align-self: center; width: 44px; height: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.wa-fwd svg { box-sizing: content-box; width: 19px; height: 19px; padding: 7px; border-radius: 50%; background: rgba(150, 153, 152, .5); fill: #fff; stroke: none; }
 .wa-get { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 17px; border-radius: 22px; background: rgba(20, 21, 21, .62); color: #fff; font-size: 14px; font-weight: 500; white-space: nowrap; }
 .wa-get svg { width: 19px; height: 19px; }
 .wa-play { position: absolute; width: 58px; height: 58px; border-radius: 50%; background: rgba(20, 21, 21, .58); display: flex; align-items: center; justify-content: center; }
@@ -218,8 +236,21 @@
 .wa-down { position: absolute; right: 14px; bottom: calc(var(--low) + 6px); z-index: 3; }
 .wa-write { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: flex-end; gap: 10px; padding: 8px 14px 14px; }
 .wa-box { position: relative; flex: 1; min-width: 0; border-radius: 23px; overflow: hidden; }
-.wa-type textarea { display: block; width: 100%; max-height: 132px; min-height: 46px; padding: 12px 18px; border: 0; background: none; color: #fff; font: inherit; font-size: 17px; line-height: 22px; resize: none; outline: none; -webkit-user-select: text; user-select: text; }
+.wa-type { display: flex; align-items: flex-end; }
+.wa-type button { flex: none; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; }
+.wa-type textarea { display: block; flex: 1; min-width: 0; max-height: 132px; min-height: 46px; padding: 12px 18px; border: 0; background: none; color: #fff; font: inherit; font-size: 17px; line-height: 22px; resize: none; outline: none; -webkit-user-select: text; user-select: text; }
 .wa-send svg { width: 23px; height: 23px; }
+#stickerPick svg { width: 24px; height: 24px; }
+.typing #stickerPick, .typing #roomCam, .rec #roomCam, .rec #attach, .rec .wa-type, .rec .wa-extra, .wa-rec { display: none; }
+.rec .wa-rec { display: flex; align-items: center; gap: 10px; height: 46px; padding-left: 18px; font-size: 17px; }
+.wa-rec i { width: 11px; height: 11px; border-radius: 50%; background: #FF5A52; animation: kedip 1s infinite alternate; }
+@keyframes kedip { to { opacity: .25; } }
+.wa-rec span { font-variant-numeric: tabular-nums; }
+.wa-rec em { flex: 1; color: #C9CBCB; font-size: 15px; font-style: normal; }
+.wa-rec button { width: 50px; height: 46px; display: flex; align-items: center; justify-content: center; color: #FF8078; }
+.wa-stickers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px 14px 14px; }
+.wa-stickers button { aspect-ratio: 1; min-height: 0; }
+.wa-stickers img { width: 100%; height: 100%; object-fit: contain; }
 .wa-send:disabled { opacity: 1; }
 .wa-send:disabled svg { opacity: .6; }
 .wa-extra { position: relative; display: flex; align-items: center; gap: 12px; margin: 5px 5px 0; padding: 4px 0 4px 15px; border-radius: 18px; background: rgba(0, 0, 0, .3); overflow: hidden; font-size: 14px; line-height: 19px; }
