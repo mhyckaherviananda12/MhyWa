@@ -63,25 +63,31 @@
     enabled = !!info.enabled;
     // Saat mesinnya mati atau baru dinyalakan, dipakai keadaan tautan yang terakhir diketahui.
     var linked = s.running ? !!s.paired : !!info.paired;
-    if (!linked && page === 'chat') { Chat.clear(); $('meFace').textContent = ''; }
+    if (!linked && page === 'chat') { Chat.clear(); $('meFace').textContent = ''; faceAsked = false; }
     if (linked && page === 'link') { $('codeBox').hidden = true; $('phone').value = ''; window.Native.toast('WhatsApp tertaut'); }
     showPage(linked ? 'chat' : 'link');
     Chat.online(!!s.connected, enabled, s.problem || '');
     // Permintaan QR yang baru dikirim belum tercatat di mesin.
     if (!linked && (s.qrState || Date.now() - askedAt > 12000)) showQr(s.qrState || '', s.qr || '');
-    if (linked && !$('setPane').hidden) drawSettings(s, info);
+    if (linked) drawSettings(s, info);
   }
 
   /* ---------- Pengaturan ---------- */
 
+  function saved(key, value) {
+    try {
+      if (value) localStorage.setItem(key, value);
+      return value || localStorage.getItem(key) || '';
+    } catch (e) { return value || ''; }
+  }
   function drawSettings(s, info) {
-    if (s.number) try { localStorage.setItem('nomor', s.number); } catch (e) { /* tampil saat tersambung saja */ }
-    var number = s.number;
-    if (!number) try { number = localStorage.getItem('nomor'); } catch (e) { /* belum pernah tersimpan */ }
-    $('meNumber').textContent = number ? Chat.phone(number) : 'WhatsApp tertaut';
-    $('meCard').className = 'card me ' + (!enabled ? '' : s.problem ? 'bad' : s.connected ? 'on' : 'wait');
+    var number = saved('nomor', s.number), name = saved('nama', s.name);
+    $('meNumber').textContent = number ? Chat.phone(number) : 'Tertaut';
+    $('meName').textContent = name || (number ? Chat.phone(number) : 'WhatsApp tertaut');
+    $('meCard').className = 'me ' + (!enabled ? '' : s.problem ? 'bad' : s.connected ? 'on' : 'wait');
     $('meState').textContent = !enabled ? 'Sambungan dimatikan' : s.problem || (s.connected ? 'Tersambung' : 'Menyambung');
     if (!$('meFace').firstChild) $('meFace').appendChild(Chat.face('aku', 'Anda', false));
+    if (s.connected) bigFace();
     $('power').checked = enabled;
     $('rowBattery').classList.toggle('ok', !!info.battery);
     $('battery').hidden = !!info.battery;
@@ -90,10 +96,23 @@
     if ($('log').textContent !== log) $('log').textContent = log;
   }
 
+  // Foto profil sendiri ukuran penuh, diambil sekali saja tiap aplikasi dibuka.
+  var faceAsked = false;
+  function bigFace() {
+    if (faceAsked) return;
+    faceAsked = true;
+    Chat.call('photo', { chat: 'aku' }).then(function (r) {
+      var i = document.createElement('img');
+      i.alt = '';
+      i.src = A.mediaBase() + r.file;
+      i.onload = function () { if ($('meFace').firstChild) $('meFace').firstChild.appendChild(i); };
+    }, function () { /* yang kecil tetap tampil */ });
+  }
+
   function drawUsage(u) {
-    $('usage').textContent = (u.files ? 'Unduhan memakai ' + (Chat.size(u.media) || '0 KB') + ' dari ' + u.files + ' berkas. ' : 'Belum ada media yang diunduh. ')
-      + 'Tulisan dan foto profil memakai ' + (Chat.size(u.text) || '0 KB') + '.';
-    $('clearMedia').hidden = !u.files;
+    $('useMedia').textContent = u.files ? (Chat.size(u.media) || '0 KB') + ', ' + u.files + ' berkas' : 'Kosong';
+    $('useText').textContent = Chat.size(u.text) || '0 KB';
+    $('clearCard').hidden = !u.files;
   }
   function fail(e) { window.Native.toast(e.message || 'Gagal, coba lagi'); }
 
@@ -117,7 +136,7 @@
 
   window.onLogout = function (err) {
     if (err) window.Native.toast(err);
-    try { if (!err) localStorage.removeItem('nomor'); } catch (e) { /* tidak apa */ }
+    try { if (!err) { localStorage.removeItem('nomor'); localStorage.removeItem('nama'); } } catch (e) { /* tidak apa */ }
     refresh();
   };
 
@@ -157,6 +176,35 @@
     A.logout();
   });
   $('version').textContent = 'MhyWa ' + window.Native.version();
+
+  // Baris menu berikon dengan panah di ujungnya.
+  document.querySelectorAll('.wa-set .list button').forEach(function (b) {
+    var text = document.createElement('span');
+    text.textContent = b.textContent;
+    b.textContent = '';
+    b.appendChild(Chat.icon(b.dataset.icon));
+    b.appendChild(text);
+    b.appendChild(Chat.icon('next'));
+    if (b.dataset.pane) b.onclick = function () { Chat.open({ kind: 'pane', pane: b.dataset.pane, title: text.textContent }); };
+  });
+  $('toStar').onclick = function () { Chat.open({ kind: 'star', title: 'Berbintang' }); };
+  $('toHistory').onclick = function () {
+    Chat.call('refill').then(function () {
+      $('historyNote').textContent = 'Menyinkronkan. Biarkan WhatsApp di HP utama tetap terbuka.';
+      setTimeout(function () { $('historyNote').textContent = 'Buka WhatsApp di HP utama supaya pesan lama terkirim ke sini.'; }, 120000);
+    }, fail);
+  };
+  $('myQr').onclick = function () {
+    Chat.call('myQr').then(function (r) {
+      Chat.sheet(function (box) {
+        var h = document.createElement('h4'), i = document.createElement('img'), p = document.createElement('p');
+        h.textContent = $('meName').textContent;
+        i.className = 'my-qr'; i.alt = 'QR kontakmu'; i.src = r.image;
+        p.textContent = 'Orang lain bisa memindai QR ini dari WhatsApp untuk mulai chat denganmu.';
+        [h, i, p].forEach(function (n) { box.appendChild(n); });
+      });
+    }, fail);
+  };
 
   // Tombol kembali Android. Kalau tidak ada lagi yang bisa ditutup, aplikasinya keluar.
   window.onAndroidBack = function () {

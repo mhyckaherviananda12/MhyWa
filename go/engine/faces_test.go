@@ -122,7 +122,7 @@ func TestPesanTanpaIsiTetapTampil(t *testing.T) {
 	}
 	r.chatEvent(&events.CallOffer{BasicCallMeta: types.BasicCallMeta{From: sari, CallCreator: sari, CallID: "C", Timestamp: r.now()}}, nil)
 	r.chatEvent(&events.GroupInfo{JID: group, Timestamp: r.now(), Name: &types.GroupName{Name: "Kelas Baru"}, Join: []types.JID{sari}}, nil)
-	if list = r.msgs(sari); list[5].Kind != "panggilan" || list[5].Text != "Panggilan suara" {
+	if list = r.msgs(sari); list[5].Kind != "panggilan" || list[5].Text != "Telepon suara" {
 		t.Fatalf("%+v", list[5])
 	}
 	if g := r.msgs(group); len(g) != 1 || g[0].Kind != "info" || g[0].Text != "Sari Dewi bergabung\nNama grup diganti menjadi Kelas Baru" {

@@ -36,7 +36,11 @@ CREATE TABLE IF NOT EXISTS chats(
 	jid TEXT PRIMARY KEY, raw TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL DEFAULT 0,
 	unread INTEGER NOT NULL DEFAULT 0, seen INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0,
 	archived INTEGER NOT NULL DEFAULT 0, muted INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, expiry INTEGER NOT NULL DEFAULT 0,
-	members TEXT NOT NULL DEFAULT '', size INTEGER NOT NULL DEFAULT 0);
+	members TEXT NOT NULL DEFAULT '', size INTEGER NOT NULL DEFAULT 0,
+	parent TEXT NOT NULL DEFAULT '', news INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS communities(jid TEXT PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS stars(chat TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(chat, id));
+CREATE TABLE IF NOT EXISTS favs(chat TEXT PRIMARY KEY, own INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS msgs(
 	n INTEGER PRIMARY KEY, chat TEXT NOT NULL, id TEXT NOT NULL, sender TEXT NOT NULL DEFAULT '', who TEXT NOT NULL DEFAULT '',
 	mine INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL,
@@ -120,19 +124,21 @@ func (x *inbox) exec(q string, args ...any) int64 {
 
 // line adalah kemampuan WhatsApp yang dipakai tampilan chat.
 type line struct {
-	contact  func(types.JID) types.ContactInfo
-	contacts func() map[types.JID]types.ContactInfo
-	settings func(types.JID) types.LocalChatSettings
-	groups   func() ([]*types.GroupInfo, error)
-	group    func(types.JID) (*types.GroupInfo, error)
-	known    func(chat types.JID) []anchor
-	picture  portrait
-	decrypt  func(*events.Message) (*waE2E.Message, error)
-	fetch    fetcher
-	retry    func(*types.MessageInfo, []byte) (string, error)
-	markRead func(ids []types.MessageID, at time.Time, chat, sender types.JID) error
-	older    func(*types.MessageInfo, int) error
-	revoke   func(chat, sender types.JID, id types.MessageID) *waE2E.Message
+	contact   func(types.JID) types.ContactInfo
+	contacts  func() map[types.JID]types.ContactInfo
+	settings  func(types.JID) types.LocalChatSettings
+	groups    func() ([]*types.GroupInfo, error)
+	group     func(types.JID) (*types.GroupInfo, error)
+	known     func(chat types.JID) []anchor
+	picture   portrait
+	decrypt   func(*events.Message) (*waE2E.Message, error)
+	fetch     fetcher
+	retry     func(*types.MessageInfo, []byte) (string, error)
+	markRead  func(ids []types.MessageID, at time.Time, chat, sender types.JID) error
+	older     func(*types.MessageInfo, int) error
+	revoke    func(chat, sender types.JID, id types.MessageID) *waE2E.Message
+	star      func(chat, sender types.JID, id string, mine, on bool) error
+	contactQR func() (string, error)
 }
 
 // roomKey menyatukan alamat LID dan nomor telepon supaya satu orang tidak punya dua obrolan.
@@ -416,9 +422,9 @@ func (b *bridge) called(c types.BasicCallMeta, video bool) {
 	if info.Chat.User == "" || b.isMe(from) {
 		return
 	}
-	e := slip{kind: "panggilan", text: "Panggilan suara"}
+	e := slip{kind: "panggilan", text: "Telepon suara"}
 	if video {
-		e.text = "Panggilan video"
+		e.text = "Telepon video"
 	}
 	if room := b.roomKey(info); room != "" {
 		b.put(room, info, &waE2E.Message{}, e, true)
@@ -862,7 +868,7 @@ func (x *inbox) tidy(now time.Time) {
 func (x *inbox) wipe() {
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	for _, t := range []string{"msgs", "chats", "reacts", "faces"} {
+	for _, t := range []string{"msgs", "chats", "reacts", "faces", "communities", "stars", "favs"} {
 		x.exec(`DELETE FROM ` + t)
 	}
 	x.exec(`VACUUM`)

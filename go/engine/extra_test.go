@@ -162,10 +162,10 @@ func TestPanggilanDanBacaSemua(t *testing.T) {
 	if err := r.call("calls", nil, &out); err != nil || len(out.Calls) != 3 {
 		t.Fatal(err, out)
 	}
-	if c := out.Calls[0]; c.Name != "Sari Dewi" || c.Mine || c.Text != "Panggilan suara" {
+	if c := out.Calls[0]; c.Name != "Sari Dewi" || c.Mine || c.Text != "Telepon suara" {
 		t.Fatalf("%+v", c)
 	}
-	if c := out.Calls[1]; !c.Mine || c.Text != "Panggilan video" || c.Chat != sari.String() || c.At != at.Unix() || c.Note != "" {
+	if c := out.Calls[1]; !c.Mine || c.Text != "Telepon video" || c.Chat != sari.String() || c.At != at.Unix() || c.Note != "" {
 		t.Fatalf("%+v", c)
 	}
 	if c := out.Calls[2]; c.Mine || c.Note != "Tak terjawab" {
@@ -185,5 +185,109 @@ func TestPanggilanDanBacaSemua(t *testing.T) {
 	}
 	if len(r.read) == 0 {
 		t.Fatal("tanda dibacanya harus ikut terkirim")
+	}
+}
+
+func TestKomunitasBintangFavorit(t *testing.T) {
+	r := newChatRig(t)
+	parent, news := types.NewJID("777", types.GroupServer), types.NewJID("778", types.GroupServer)
+	link := types.GroupLinkedParent{LinkedParentJID: parent}
+	r.line.groups = func() ([]*types.GroupInfo, error) {
+		return []*types.GroupInfo{{JID: group, GroupName: types.GroupName{Name: "Kelas E1"}, GroupLinkedParent: link},
+			{JID: news, GroupName: types.GroupName{Name: "Teknik"}, GroupLinkedParent: link, GroupIsDefaultSub: types.GroupIsDefaultSub{IsDefaultSubGroup: true}}}, nil
+	}
+	r.learnGroups()
+	var list struct {
+		Chats       []chatRow
+		Communities map[string]string
+	}
+	_ = r.call("list", nil, &list)
+	if len(list.Chats) != 2 || list.Communities[parent.String()] != "Teknik" || list.Chats[0].Parent != parent.String() || list.Chats[0].News || !list.Chats[1].News {
+		t.Fatalf("%+v", list)
+	}
+	if !r.view.isCommunity(parent) || r.view.isCommunity(group) || r.view.isCommunity(sari) {
+		t.Fatal("foto komunitas memakai permintaan sendiri")
+	}
+
+	// Bintang dari HP utama bisa datang sebelum pesannya.
+	r.chatEvent(&events.Star{ChatJID: sari, MessageID: "A1", Action: &waSyncAction.StarAction{Starred: proto.Bool(true)}, FromFullSync: true}, nil)
+	r.come(sari, sari, "A1", false, text("nomor rekening kas"))
+	r.come(group, sari, "A2", false, text("jadwal"))
+	var sent []string
+	r.line.star = func(chat, sender types.JID, id string, mine, on bool) error {
+		sent = append(sent, chat.User+" "+sender.User+" "+id)
+		return nil
+	}
+	star := func(chat types.JID, id string, on bool) {
+		if err := r.call("star", map[string]any{"chat": chat.String(), "id": id, "on": on}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	star(group, "A2", true)
+	var out struct{ Starred []starRow }
+	_ = r.call("starred", nil, &out)
+	if len(out.Starred) != 2 || !r.msgs(sari)[0].Star || strings.Join(sent, ",") != "12036 628222 A2" {
+		t.Fatal(out, sent)
+	}
+	for _, s := range out.Starred {
+		if s.Name != "Kelas E1" && s.Name != "Sari Dewi" || s.Msg.Text == "" {
+			t.Fatalf("%+v", s)
+		}
+	}
+	star(sari, "A1", false)
+	if _ = r.call("starred", nil, &out); len(out.Starred) != 1 || r.msgs(sari)[0].Star {
+		t.Fatal(out)
+	}
+
+	favs := func() (names string) {
+		for _, c := range r.chats() {
+			if c.Fav {
+				names += c.Name + ","
+			}
+		}
+		return names
+	}
+	sync := func(ids ...string) {
+		a := &waSyncAction.FavoritesAction{}
+		for _, id := range ids {
+			a.Favorites = append(a.Favorites, &waSyncAction.FavoritesAction_Favorite{ID: proto.String(id)})
+		}
+		r.chatEvent(&events.AppState{Index: []string{"favorites"}, SyncActionValue: &waSyncAction.SyncActionValue{FavoritesAction: a}}, nil)
+	}
+	sync(sari.String())
+	if favs() != "Sari Dewi," {
+		t.Fatal(favs())
+	}
+	_ = r.call("fav", map[string]any{"chat": group.String(), "on": true}, nil)
+	if sync(); favs() != "Kelas E1," {
+		t.Fatal(favs())
+	}
+
+	// Penghapusan lama yang ikut tersinkron tidak membuang riwayat yang baru datang.
+	r.chatEvent(&events.DeleteChat{JID: sari, FromFullSync: true}, nil)
+	r.chatEvent(&events.ClearChat{JID: sari, FromFullSync: true}, nil)
+	if len(r.msgs(sari)) != 1 {
+		t.Fatal("riwayatnya ikut terhapus")
+	}
+	r.chatEvent(&events.ClearChat{JID: sari}, nil)
+	if len(r.msgs(sari)) != 0 {
+		t.Fatal("pembersihan baru harus diikuti")
+	}
+}
+
+func TestQRKontakDanCuplikan(t *testing.T) {
+	r := newChatRig(t)
+	r.line.contactQR = func() (string, error) { return "https://wa.me/qr/CONTOH", nil }
+	var qr struct{ Image string }
+	if err := r.call("myQr", nil, &qr); err != nil || !strings.HasPrefix(qr.Image, "data:image/png;base64,") {
+		t.Fatal(err)
+	}
+	r.come(sari, sari, "A1", false, &waE2E.Message{ImageMessage: &waE2E.ImageMessage{Caption: proto.String("pantai")}})
+	if c := r.chats()[0]; c.Kind != "foto" || c.Last != "pantai" {
+		t.Fatalf("%+v", c)
+	}
+	r.come(sari, sari, "A2", false, &waE2E.Message{ImageMessage: &waE2E.ImageMessage{}})
+	if c := r.chats()[0]; c.Last != "Foto" {
+		t.Fatalf("%+v", c)
 	}
 }

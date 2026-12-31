@@ -11,7 +11,8 @@ Yang bisa dilakukan
 - Mengirim foto, video, dan berkas sampai 64 MB, foto langsung dari kamera, pesan suara sampai lima menit, dan stiker yang pernah diunduh
 - Melihat dan membalas status
 - Melihat catatan panggilan. Menelepon dan menjawabnya tetap dari HP utama, karena perangkat tertaut tidak bisa menelepon
-- Mencari chat, menyaring yang belum dibaca, dan memulai chat baru dari kontak
+- Menyaring chat yang belum dibaca, favorit, dan grup, membuka arsip dan komunitas, serta mengumpulkan pesan berbintang
+- Mencari chat dan memulai chat baru dari kontak
 - Mengambil pesan lama dari HP utama
 
 Catatan

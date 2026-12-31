@@ -77,7 +77,7 @@ for i in 1 2 3; do
 done
 periksa "tombol kembali menutup obrolan dulu" "String(document.querySelector('#roomBox').hidden && !document.querySelector('#tabChat').hidden)" "true"
 js "document.querySelector('#chatFilter [data-tab=set]').click(); 'ok'" >/dev/null; sleep 3
-periksa "halaman Anda tampil" "document.querySelector('#chatTitle').textContent + ' ' + document.querySelector('#meState').textContent + ' ' + document.querySelector('#usage').textContent.length" "^Anda Sambungan dimatikan [1-9]"
+periksa "halaman Anda tampil" "document.querySelector('#chatTitle').textContent + ' ' + document.querySelector('#meState').textContent + ' ' + document.querySelector('#useText').textContent" "^Anda Sambungan dimatikan [0-9]+ KB"
 layar 22_atur
 
 # 4b. Rekaman suara dan kamera sungguhan di HP, hasilnya ditampung halaman

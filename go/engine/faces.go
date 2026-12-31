@@ -32,9 +32,9 @@ const (
 // portrait menanyakan foto profil. Alamat kosong berarti tidak ada, atau disembunyikan pemiliknya.
 type portrait func(ctx context.Context, who types.JID, small bool) (id, address string, err error)
 
-func pictureOf(cli *whatsmeow.Client) portrait {
+func pictureOf(cli *whatsmeow.Client, x *inbox) portrait {
 	return func(ctx context.Context, who types.JID, small bool) (string, string, error) {
-		p, err := cli.GetProfilePictureInfo(ctx, who, &whatsmeow.GetProfilePictureParams{Preview: small})
+		p, err := cli.GetProfilePictureInfo(ctx, who, &whatsmeow.GetProfilePictureParams{Preview: small, IsCommunity: x.isCommunity(who)})
 		if errors.Is(err, whatsmeow.ErrProfilePictureNotSet) || errors.Is(err, whatsmeow.ErrProfilePictureUnauthorized) || err == nil && p == nil {
 			return "", "", nil
 		}

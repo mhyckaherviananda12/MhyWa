@@ -25,7 +25,7 @@
 .wa-ic.go { background: var(--acc); color: var(--ink); }
 .wa-ic.go svg { stroke-width: 2.3; }
 
-#chatMore, #chatHome { margin-right: auto; }
+#chatMore, #chatHome, #chatLook { margin-right: auto; }
 #chatMore svg, #roomMenu svg { stroke-width: 3; }
 
 /* Isi memburam saat lewat di bawah bilah atas dan bawah. */
@@ -104,12 +104,36 @@
 .wa-face.ring { overflow: visible; box-shadow: 0 0 0 2.5px var(--base), 0 0 0 5px #8A8C8C; transform: scale(.9); }
 .wa-face.ring.fresh { box-shadow: 0 0 0 2.5px var(--base), 0 0 0 5.5px var(--acc); }
 .wa-face.ring img { border-radius: 50%; }
-.wa-txt p .sign { display: inline-block; width: 17px; height: 17px; margin-right: 4px; vertical-align: -3px; }
+.wa-txt p .sign { display: inline-block; width: 18px; height: 18px; margin-right: 5px; vertical-align: -3.5px; }
+.wa svg.full { fill-rule: evenodd; }
 .wa-row.call { min-height: 72px; align-items: center; }
 .wa-row.call p { display: flex; align-items: center; gap: 6px; }
 .wa-row.call p svg { width: 17px; height: 17px; }
 .wa-row.miss strong { color: #FF8078; }
-.wa-chip { display: block; min-height: 44px; margin: 0 17px 8px; padding: 0 16px; border-radius: 22px; background: #134D37; color: #B9F2D2; font-size: 14px; font-weight: 500; }
+
+/* Saringan dan arsip di atas daftar. */
+.wa-chips { display: flex; gap: 8px; margin-bottom: 6px; padding: 2px 17px 4px; overflow-x: auto; scrollbar-width: none; }
+.wa-chips::-webkit-scrollbar { display: none; }
+.wa-chips button { position: relative; isolation: isolate; flex: none; min-height: 44px; padding: 0 14px; background: none; color: #A3A5A5; font-size: 15px; font-weight: 500; }
+.wa-chips button::before { content: ''; position: absolute; inset: 5px 0; z-index: -1; border: 1px solid #2D2F2F; border-radius: 18px; background: #141616; }
+.wa-chips button.on { color: #D6FBE3; }
+.wa-chips button.on::before { border-color: #1E5B43; background: #0F3B2A; }
+.wa-archive { position: relative; display: flex; align-items: center; gap: 13px; width: 100%; min-height: 50px; padding: 0 17px; color: var(--dim); text-align: left; }
+.wa-archive i { flex: none; width: 58px; display: flex; justify-content: center; }
+.wa-archive svg { width: 22px; height: 22px; }
+.wa-archive strong { flex: 1; font-size: 17px; font-weight: 600; }
+.wa-archive span { padding-right: 6px; font-size: 14px; }
+.wa-archive::after { content: ''; position: absolute; left: 88px; right: 17px; bottom: 0; height: 1px; background: var(--line); }
+
+/* Komunitas memakai foto persegi yang bertumpuk. */
+.wa-face.stack { overflow: visible; width: 50px; height: 50px; margin: 4px 1px 4px 7px; border-radius: 14px; }
+.wa-face.stack img, .wa-face.stack::after { border-radius: 14px; }
+.wa-face.stack::before { content: ''; position: absolute; left: -7px; top: 5px; bottom: 5px; width: 14px; border-radius: 9px 0 0 9px; background: #3A3D3D; box-shadow: -1.5px 0 0 var(--base); z-index: -1; }
+.wa-txt div > svg.next { width: 17px; height: 17px; margin-left: auto; stroke-width: 2.2; }
+.wa-row.inside { padding-left: 40px; min-height: 72px; }
+.wa-row.inside .wa-face { width: 42px; height: 42px; }
+.wa-row.inside::after { left: 95px; }
+.wa-txt div > svg.pin { width: 21px; height: 21px; fill: currentColor; stroke-width: 1.4; transform: rotate(38deg); }
 
 /* Tab melayang di bawah. */
 .wa-dock { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 3; display: flex; justify-content: center; padding: 0 18px; transition: transform .3s cubic-bezier(.32, .72, 0, 1), opacity .2s; }
@@ -181,6 +205,7 @@
 .wa-meta.in { position: absolute; right: 12px; bottom: 7px; margin: 0; }
 .wa-meta.over { position: absolute; right: 10px; bottom: 10px; margin: 0; padding: 2px 9px; border-radius: 11px; background: rgba(0, 0, 0, .5); color: #fff; }
 .wa-meta svg { width: 18px; height: 16px; stroke-width: 2; }
+.wa-meta svg.starred { width: 13px; height: 13px; }
 .wa-dim { opacity: .8; }
 .wa-q { position: relative; display: block; width: calc(100% + 14px); min-height: 46px; margin: -2px -7px 6px; padding: 7px 12px 7px 14px; border-radius: 13px; background: rgba(0, 0, 0, .24); overflow: hidden; text-align: left; font-size: 14.5px; line-height: 19px; }
 .wa-by + .wa-q { margin-top: 3px; }
@@ -310,19 +335,33 @@
 .wa-emoji button.on { background: rgba(33, 192, 99, .45); }
 .wa-acts { width: 264px; max-width: 100%; padding: 6px 0; border-radius: 26px; }
 
-/* Pengaturan, tampil di tempat daftar chat. */
-.wa-set { padding: 4px 14px; }
-.wa-set h4 { padding: 14px 8px 7px; color: var(--dim); font-size: 14px; font-weight: 600; }
-.wa-set .card { display: block; margin-bottom: 12px; padding: 6px 18px; border-radius: 24px; background: var(--card); }
-.wa-set .me { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
-.wa-set .me .wa-face { width: 56px; height: 56px; }
-.wa-set .me strong { font-size: 19px; font-weight: 600; }
-.wa-set .me p { display: flex; align-items: center; gap: 7px; color: #C9CBCB; font-size: 14.5px; line-height: 19px; }
-.wa-set .me p::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #747777; }
-.wa-set .me.on p::before { background: var(--acc); }
-.wa-set .me.wait p::before { background: #FFC94A; }
-.wa-set .me.bad p::before { background: #FF6B6B; }
-.wa-set .option { display: flex; flex-direction: row-reverse; align-items: center; gap: 16px; padding: 11px 0; color: var(--dim); font-size: 13px; line-height: 18px; }
+/* Halaman Anda dan bagian bagiannya, tampil di tempat daftar chat. */
+.wa-set { padding: 4px 17px; }
+.wa-set h4 { padding: 14px 18px 7px; color: var(--dim); font-size: 14px; font-weight: 600; }
+.wa-set .card { display: block; margin-bottom: 12px; padding: 3px 18px; border-radius: 26px; background: #171818; }
+.wa-set .fact { padding: 0 18px 16px; }
+.wa-set .me { padding: 0 10px 26px; text-align: center; }
+.wa-set .me .wa-face { width: 118px; height: 118px; margin: 0 auto; }
+.wa-set .me .wa-face svg { width: 60px; height: 60px; }
+.wa-set .me h2 { padding: 16px 0 3px; font-size: 27px; font-weight: 600; overflow-wrap: anywhere; }
+.wa-set .me p { font-size: 15.5px; line-height: 21px; }
+.wa-set .me .state { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 4px; color: var(--dim); font-size: 14px; }
+.wa-set .me .state::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #747777; }
+.wa-set .me.on .state { color: var(--acc); }
+.wa-set .me.on .state::before { background: var(--acc); }
+.wa-set .me.wait .state::before { background: #FFC94A; }
+.wa-set .me.bad .state::before { background: #FF6B6B; }
+.wa-set .list { padding: 0; overflow: hidden; }
+.wa-set .list button { position: relative; display: flex; align-items: center; gap: 19px; width: 100%; min-height: 52px; padding: 0 15px 0 22px; text-align: left; font-size: 17px; }
+.wa-set .list button span { flex: 1; }
+.wa-set .list button:active { opacity: 1; background: #222424; }
+.wa-set .list button svg:last-child { width: 18px; height: 18px; stroke-width: 2.2; color: #8A8C8C; }
+.wa-set .list button + button::before { content: ''; position: absolute; left: 66px; right: 16px; top: 0; height: 1px; background: #292B2B; }
+.pair-line { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 50px; font-size: 16.5px; }
+.pair-line + .pair-line { border-top: 1px solid #292B2B; }
+.pair-line strong { color: var(--dim); font-weight: 400; text-align: right; }
+.my-qr { display: block; width: min(76%, 270px); margin: 14px auto; padding: 10px; border-radius: 24px; background: #fff; image-rendering: pixelated; }
+.wa-set .option { display: flex; flex-direction: row-reverse; align-items: center; gap: 16px; min-height: 52px; padding: 7px 0; color: var(--dim); font-size: 13px; line-height: 18px; }
 .wa-set .option span { flex: 1; }
 .wa-set .option strong { display: block; margin-bottom: 1px; color: #fff; font-size: 16.5px; line-height: 22px; font-weight: 500; }
 .wa-set .option input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 56px; height: 32px; border-radius: 16px; background: #565858; transition: background-color .2s; }
@@ -340,8 +379,7 @@
 .wa-set .danger { color: #FF8078; }
 .fact { padding: 8px 0 10px; color: var(--dim); font-size: 13px; line-height: 18px; }
 .ver { text-align: center; }
-.wa-set summary { min-height: 46px; line-height: 46px; font-size: 16.5px; font-weight: 500; cursor: pointer; }
-.wa-set pre { max-height: 300px; overflow: auto; color: #C9CBCB; font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.wa-set pre { padding: 11px 0; max-height: 300px; overflow: auto; color: #C9CBCB; font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 
 @media (min-width: 760px) {
   .wa-side { width: 390px; flex: none; border-right: 1px solid var(--line); }

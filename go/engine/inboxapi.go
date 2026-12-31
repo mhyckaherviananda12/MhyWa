@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/appstate"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/proto/waHistorySync"
 	"go.mau.fi/whatsmeow/proto/waMmsRetry"
@@ -42,6 +43,9 @@ type chatRow struct {
 	Pinned   bool   `json:"pinned,omitempty"`
 	Archived bool   `json:"archived,omitempty"`
 	Muted    bool   `json:"muted,omitempty"`
+	Fav      bool   `json:"fav,omitempty"`
+	Parent   string `json:"parent,omitempty"` // komunitasnya
+	News     bool   `json:"news,omitempty"`   // grup pengumuman komunitas
 	Last     string `json:"last"`
 	Kind     string `json:"kind,omitempty"`
 	Who      string `json:"who,omitempty"`
@@ -81,6 +85,7 @@ type msgRow struct {
 	Del       int        `json:"del,omitempty"`
 	Edited    bool       `json:"edited,omitempty"`
 	Fwd       bool       `json:"fwd,omitempty"`
+	Star      bool       `json:"star,omitempty"`
 	Tags      []string   `json:"tags,omitempty"`
 	Seen      bool       `json:"seen,omitempty"`
 	Reacts    []reactRow `json:"reacts,omitempty"`
@@ -107,6 +112,7 @@ type chatArgs struct {
 	Quote   string `json:"quote"`
 	QuoteIn string `json:"quoteIn"` // obrolan asal kutipannya, dipakai saat membalas status
 	Emoji   string `json:"emoji"`
+	On      bool   `json:"on"`
 	File    string `json:"file"`
 	Name    string `json:"name"`
 	Mime    string `json:"mime"`
@@ -170,6 +176,11 @@ func chatDo(x *inbox, b *bridge, online bool, method string, a chatArgs) (any, e
 		return x.calls()
 	case "stickers":
 		return x.stickers()
+	case "starred":
+		return x.starred()
+	case "fav":
+		x.setFav(a.Chat, a.On)
+		return true, nil
 	case "readAll":
 		if !online {
 			b = nil
@@ -202,6 +213,12 @@ func chatDo(x *inbox, b *bridge, online bool, method string, a chatArgs) (any, e
 		return b.chatSendVoice(ctx, a)
 	case "forward":
 		return b.chatForward(ctx, a)
+	case "star":
+		return true, b.chatStar(a)
+	case "refill":
+		return b.refill(), nil
+	case "myQr":
+		return b.myQR()
 	case "download":
 		return b.chatDownload(ctx, a.Chat, a.ID)
 	case "react":
@@ -219,7 +236,7 @@ func chatDo(x *inbox, b *bridge, online bool, method string, a chatArgs) (any, e
 }
 
 func (x *inbox) list() (any, error) {
-	rows, err := x.db.Query(`SELECT c.jid,c.name,c.at,c.unread,c.pinned,c.archived,c.muted,
+	rows, err := x.db.Query(`SELECT c.jid,c.name,c.at,c.unread,c.pinned,c.archived,c.muted,c.parent,c.news,EXISTS(SELECT 1 FROM favs WHERE favs.chat=c.jid),
 		IFNULL(m.kind,''),IFNULL(SUBSTR(m.text,1,200),''),IFNULL(m.name,''),IFNULL(m.who,''),IFNULL(m.mine,0),IFNULL(m.state,0),IFNULL(m.del,0)
 		FROM chats c LEFT JOIN msgs m ON m.n=(SELECT n FROM msgs WHERE chat=c.jid ORDER BY at DESC, n DESC LIMIT 1)
 		WHERE c.jid<>? AND (c.at>0 OR c.name<>'' AND c.hidden=0 AND c.jid LIKE '%@g.us')
@@ -234,12 +251,15 @@ func (x *inbox) list() (any, error) {
 		var c chatRow
 		var muted int64
 		var e slip
-		if err := rows.Scan(&c.ID, &c.Name, &c.At, &c.Unread, &c.Pinned, &c.Archived, &muted, &e.kind, &e.text, &e.name, &c.Who, &c.Mine, &c.State, &c.Del); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.At, &c.Unread, &c.Pinned, &c.Archived, &muted, &c.Parent, &c.News, &c.Fav, &e.kind, &e.text, &e.name, &c.Who, &c.Mine, &c.State, &c.Del); err != nil {
 			return nil, err
 		}
 		c.Group = strings.HasSuffix(c.ID, "@"+types.GroupServer)
 		c.Muted = muted > now
-		c.Kind, c.Last = e.kind, short(e, 120)
+		if c.Kind = e.kind; e.text != "" && (e.kind == "foto" || e.kind == "video" || e.kind == "gif") {
+			e.kind = "teks" // jenisnya sudah ditandai gambar kecil di depannya
+		}
+		c.Last = short(e, 120)
 		if c.Name == "" {
 			c.Name = roomName(c.ID)
 		}
@@ -247,7 +267,7 @@ func (x *inbox) list() (any, error) {
 	}
 	var fresh int
 	_ = x.db.QueryRow(`SELECT COUNT(*) FROM msgs WHERE chat=? AND mine=0 AND seen=0 AND at>?`, statusRoom, now-int64(statusTTL.Seconds())).Scan(&fresh)
-	return map[string]any{"version": version, "chats": chats, "status": fresh, "faces": x.knownFaces()}, rows.Err()
+	return map[string]any{"version": version, "chats": chats, "status": fresh, "faces": x.knownFaces(), "communities": x.communities()}, rows.Err()
 }
 
 func roomName(id string) string {
@@ -261,14 +281,14 @@ func roomName(id string) string {
 	return "Tanpa nama"
 }
 
-const msgColumns = `n,id,sender,who,mine,at,kind,text,name,mime,size,secs,w,h,bg,thumb,quote,quotewho,quotetext,file,state,del,edited,seen,wave,fwd,tags`
+const msgColumns = `n,id,sender,who,mine,at,kind,text,name,mime,size,secs,w,h,bg,thumb,quote,quotewho,quotetext,file,state,del,edited,seen,wave,fwd,tags,EXISTS(SELECT 1 FROM stars WHERE stars.chat=msgs.chat AND stars.id=msgs.id)`
 
 func scanMsg(rows interface{ Scan(...any) error }) (msgRow, error) {
 	var m msgRow
 	var thumb, wave []byte
 	var tags string
 	err := rows.Scan(&m.N, &m.ID, &m.Sender, &m.Who, &m.Mine, &m.At, &m.Kind, &m.Text, &m.Name, &m.Mime, &m.Size, &m.Secs, &m.W, &m.H, &m.Bg, &thumb,
-		&m.Quote, &m.QuoteWho, &m.QuoteText, &m.File, &m.State, &m.Del, &m.Edited, &m.Seen, &wave, &m.Fwd, &tags)
+		&m.Quote, &m.QuoteWho, &m.QuoteText, &m.File, &m.State, &m.Del, &m.Edited, &m.Seen, &wave, &m.Fwd, &tags, &m.Star)
 	if tags != "" {
 		_ = json.Unmarshal([]byte(tags), &m.Tags)
 	}
@@ -931,6 +951,7 @@ func (b *bridge) learnGroups() {
 		return
 	}
 	for _, g := range list {
+		b.view.setCommunity(g)
 		if g.IsParent { // induk komunitas bukan tempat mengobrol
 			continue
 		}
@@ -939,6 +960,7 @@ func (b *bridge) learnGroups() {
 		b.view.mu.Unlock()
 		b.view.rename(g.JID, g.Name)
 		b.view.setMembers(g)
+		b.view.setParent(g)
 	}
 }
 
@@ -998,21 +1020,33 @@ func (b *bridge) chatEvent(evt any, parse func(types.JID, *webMessage) (*events.
 		}
 		set(v.JID, "muted", until)
 	case *events.MarkChatAsRead:
-		if v.Action.GetRead() {
+		if v.Action.GetRead() && !v.FromFullSync {
 			set(v.JID, "unread", 0)
 		}
+	case *events.Star:
+		x.setStar(b.roomKey(types.MessageInfo{MessageSource: types.MessageSource{Chat: v.ChatJID}}), v.MessageID, v.Action.GetStarred())
+	case *events.AppState:
+		if len(v.Index) > 0 && v.Index[0] == appstate.IndexFavorites && v.FavoritesAction != nil {
+			b.favorites(v.FavoritesAction.GetFavorites())
+		}
 	case *events.DeleteForMe:
+		if v.FromFullSync {
+			return
+		}
 		room := b.roomKey(types.MessageInfo{MessageSource: types.MessageSource{Chat: v.ChatJID}})
 		x.mu.Lock()
 		x.remove(`chat=? AND id=?`, room, v.MessageID)
 		x.changed(room)
 		x.mu.Unlock()
 	case *events.ClearChat, *events.DeleteChat:
-		j := types.EmptyJID
+		j, old := types.EmptyJID, false
 		if c, ok := v.(*events.ClearChat); ok {
-			j = c.JID
+			j, old = c.JID, c.FromFullSync
 		} else if c, ok := v.(*events.DeleteChat); ok {
-			j = c.JID
+			j, old = c.JID, c.FromFullSync
+		}
+		if old { // penghapusan lama tidak boleh membuang riwayat yang baru dikirim HP utama
+			return
 		}
 		room := b.roomKey(types.MessageInfo{MessageSource: types.MessageSource{Chat: j}})
 		x.mu.Lock()

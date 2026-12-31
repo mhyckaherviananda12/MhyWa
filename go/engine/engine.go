@@ -15,6 +15,7 @@ import (
 
 	_ "github.com/mattn/go-sqlite3"
 	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/appstate"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/store/sqlstore"
@@ -107,6 +108,7 @@ func newClientLocked(ctx context.Context) error {
 	cli := whatsmeow.NewClient(device, waLogger{"wa"})
 	cli.EnableAutoReconnect = true
 	cli.InitialAutoReconnect = true
+	cli.EmitAppStateEventsOnFullSync = true // bintang, favorit, dan sematan dari HP utama ikut terbaca saat baru ditautkan
 	x, err := openInbox(st.dir)
 	if err != nil {
 		return fmt.Errorf("penyimpanan chat gagal dibuka, %w", err)
@@ -127,14 +129,14 @@ func newClientLocked(ctx context.Context) error {
 		}
 		return pn
 	}
-	b.line = lineOf(cli)
+	b.line = lineOf(cli, x)
 	st.client, st.bridge = cli, b
 	cli.AddEventHandler(func(evt any) { onEvent(cli, b, evt) })
 	return nil
 }
 
 // lineOf membungkus kemampuan klien WhatsApp yang dipakai tampilan chat.
-func lineOf(cli *whatsmeow.Client) *line {
+func lineOf(cli *whatsmeow.Client, x *inbox) *line {
 	bg, dir := context.Background(), st.dir
 	return &line{
 		contact: func(j types.JID) types.ContactInfo {
@@ -162,7 +164,7 @@ func lineOf(cli *whatsmeow.Client) *line {
 		known: func(chat types.JID) []anchor {
 			return sessionAnchors(dir, chat, cli.Store.GetJID(), cli.Store.GetLID())
 		},
-		picture: pictureOf(cli),
+		picture: pictureOf(cli, x),
 		decrypt: func(v *events.Message) (*waE2E.Message, error) {
 			ctx, cancel := context.WithTimeout(bg, 10*time.Second)
 			defer cancel()
@@ -182,6 +184,16 @@ func lineOf(cli *whatsmeow.Client) *line {
 			return err
 		},
 		revoke: cli.BuildRevoke,
+		star: func(chat, sender types.JID, id string, mine, on bool) error {
+			ctx, cancel := context.WithTimeout(bg, 30*time.Second)
+			defer cancel()
+			return cli.SendAppState(ctx, appstate.BuildStar(chat, sender, id, mine, on))
+		},
+		contactQR: func() (string, error) {
+			ctx, cancel := context.WithTimeout(bg, 30*time.Second)
+			defer cancel()
+			return cli.GetContactQRLink(ctx, false)
+		},
 	}
 }
 
@@ -420,12 +432,14 @@ func Status() string {
 		"connected": st.connected,
 		"paired":    false,
 		"number":    "",
+		"name":      "",
 		"problem":   st.blocked,
 		"since":     int64(0),
 	}
 	if st.client != nil && st.client.Store.ID != nil {
 		out["paired"] = true
 		out["number"] = st.client.Store.ID.User
+		out["name"] = st.client.Store.PushName
 	}
 	if st.connected {
 		out["since"] = st.since.UnixMilli()

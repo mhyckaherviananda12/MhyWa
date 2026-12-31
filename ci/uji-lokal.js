@@ -19,11 +19,15 @@ const chatMock = window => {
       m(20, { kind: 'suara', secs: 14, size: 32000, mime: 'audio/ogg', wave: btoa(Array.from({ length: 64 }, (x, i) => String.fromCharCode(Math.round(Math.abs(Math.sin(i * .9) * Math.sin(i * .17 + .4)) * 92) + 4)).join('')) }), m(18, { fwd: true, kind: 'berkas', name: 'Laporan Praktikum RSM 4.pdf', size: 820000, mime: 'application/pdf' }),
       m(12, { text: '<img src=x onerror="window.__jebol=1"><b>halo</b>' }), m(11, { sender: RAKA, who: 'Raka Pratama', del: 1, text: 'Eh salah kirim, abaikan ya' }), m(10, { kind: 'sekali', name: 'Foto' }), m(9, { kind: 'lokasi', name: 'Fakultas Teknik UNY', text: 'https://maps.google.com/?q=-7.77,110.38' }),
       m(8, { kind: 'polling', text: 'Kumpul kapan\n• Senin\n• Selasa' }), m(5, { text: 'Langkah pengerjaan. '.repeat(70) }), m(4, Object.assign({}, kamu, { kind: 'sekali', name: 'Foto' })), m(3, { kind: 'info', text: 'Raka Pratama jadi admin' }), m(2, Object.assign({}, kamu, { text: 'Oke, aku yang bawa alatnya', edited: true }))],
-    [SARI]: [m(72, { kind: 'panggilan', text: 'Panggilan suara' }), m(70, { text: 'Kak, tugasnya sudah?' }), m(66, Object.assign({}, kamu, { text: 'Sudah, tinggal dicetak' })), m(65, { text: '🔥🔥' }), m(64, { text: 'Jangan lupa ya' })],
-    [RAKA]: [m(9000, Object.assign({}, kamu, { text: 'Makasih bro' }))]
+    [SARI]: [m(72, { kind: 'panggilan', text: 'Telepon suara' }), m(70, { text: 'Kak, tugasnya sudah?' }), m(66, Object.assign({}, kamu, { text: 'Sudah, tinggal dicetak' })), m(65, { text: '🔥🔥' }), m(64, { text: 'Jangan lupa ya' })],
+    [RAKA]: [m(9000, Object.assign({}, kamu, { text: 'Makasih bro' }))],
+    '555001@g.us': [m(200, { sender: RAKA, who: '~Raka', text: 'Jadwal UTS sudah keluar' })], '555002@g.us': [m(260, { text: 'Bahan praktikum' })], '555003@g.us': [m(9400, { text: 'Selamat datang' })],
+    '628444@s.whatsapp.net': [m(20000, { sender: '628444@s.whatsapp.net', who: 'Toko Lama', text: 'Promo' })]
   };
+  const LINGKUP = { '555001@g.us': 1, '555002@g.us': 1, '555003@g.us': 1 };
+  const favorit = { [RAKA]: true };
   const LAMA = '12099@g.us';
-  const names = { [E1]: 'Kelas Mekatronika E1', [SARI]: 'Sari Dewi', [RAKA]: 'Raka Pratama', [LAMA]: 'Alumni SMA' }, unread = { [SARI]: 2 };
+  const names = { [E1]: 'Kelas Mekatronika E1', [SARI]: 'Sari Dewi', [RAKA]: 'Raka Pratama', [LAMA]: 'Alumni SMA', '555001@g.us': 'Mekatronika 24', '555002@g.us': 'Hanya materi', '555003@g.us': 'KOMUNITAS A', '628444@s.whatsapp.net': 'Toko Lama' }, unread = { [SARI]: 2, '555001@g.us': 3 };
   const people = [{ who: 'Sari Dewi', chat: SARI, at: now - 3000, fresh: 2, items: [
     m(55, { kind: 'teks', text: 'Akhirnya libur juga', bg: 0xFF7A3E9D }), m(50, { kind: 'foto', w: 900, h: 1600, size: 900000, thumb: kecil, text: 'Pantai pagi ini' })] },
     { who: 'Raka Pratama', chat: RAKA, at: now - 9000, fresh: 0, items: [m(150, { sender: RAKA, who: 'Raka Pratama', kind: 'foto', w: 1200, h: 900, size: 700000, thumb: kecil, seen: true })] }];
@@ -35,9 +39,9 @@ const chatMock = window => {
   const jawab = {
     face: a => { muka[a.chat] = SENYUM[a.chat] ? lukis(SENYUM[a.chat]) : ''; return { file: muka[a.chat] }; },
     photo: a => { if (!SENYUM[a.chat]) throw new Error('Tidak ada foto profil, atau disembunyikan pemiliknya.'); return { file: 'logo.svg' }; },
-    list: () => ({ version, status: people[0].fresh, faces: Object.assign({}, muka), chats: Object.keys(rooms).map(id => {
+    list: () => ({ version, status: people[0].fresh, faces: Object.assign({}, muka), communities: { '555000@g.us': 'KOMUNITAS A' }, chats: Object.keys(rooms).map(id => {
       const l = rooms[id][rooms[id].length - 1];
-      return { id, name: names[id], group: id.endsWith('g.us'), at: l.at, unread: unread[id] || 0, pinned: id === E1, last: l.text || label[l.kind] || '', kind: l.kind, who: l.who, mine: l.mine, state: l.state };
+      return { id, name: names[id], group: id.endsWith('g.us'), at: l.at, unread: unread[id] || 0, pinned: id === E1, fav: !!favorit[id], archived: id === '628444@s.whatsapp.net', parent: LINGKUP[id] ? '555000@g.us' : '', news: id === '555003@g.us', last: l.text || label[l.kind] || '', kind: l.kind, who: l.who, mine: l.mine, state: l.state };
     }).sort((a, b) => b.at - a.at).concat(rooms[LAMA] ? [] : [{ id: LAMA, name: names[LAMA], group: true, at: 0, last: '' }]) }),
     messages: a => a.version === version ? { same: true, version } : { version, msgs: rooms[a.chat] || [], more: false },
     statuses: () => ({ people }), contacts: () => ({ people: Object.keys(names).map(id => ({ id, name: names[id], group: id === E1, last: '' })) }),
@@ -49,7 +53,10 @@ const chatMock = window => {
     removeFile: a => { delete find(a).file; version++; return true; },
     react: a => { find(a).reacts = a.emoji ? [{ e: a.emoji, who: 'Anda' }] : []; version++; return true; },
     revoke: a => { find(a).del = 1; version++; return true; }, older: a => { if (!rooms[a.chat]) setTimeout(() => { rooms[a.chat] = [m(9100, { text: 'Reuni bulan depan ya' }), m(9090, { sender: RAKA, who: 'Raka Pratama', text: 'Gas' })]; version++; }, 500); return true; },
-    calls: () => ({ calls: [{ id: 'T1', chat: SARI, name: 'Sari Dewi', at: now - 4300, text: 'Panggilan suara', note: 'Tak terjawab' }, { id: 'T2', chat: RAKA, name: 'Raka Pratama', at: now - 90000, text: 'Panggilan video', mine: true }] }),
+    starred: () => ({ starred: Object.keys(rooms).flatMap(id => rooms[id].filter(x => x.star).map(x => ({ chat: id, name: names[id], group: id.endsWith('g.us'), msg: Object.assign({}, x) }))) }),
+    star: a => { find(a).star = a.on; version++; return true; }, fav: a => { favorit[a.chat] = a.on; version++; return true; }, refill: () => ({ busy: false }),
+    myQr: () => ({ image: 'logo.svg' }),
+    calls: () => ({ calls: [{ id: 'T1', chat: SARI, name: 'Sari Dewi', at: now - 4300, text: 'Telepon suara', note: 'Tak terjawab' }, { id: 'T2', chat: RAKA, name: 'Raka Pratama', at: now - 90000, text: 'Telepon video', mine: true }] }),
     stickers: () => ({ stickers: [{ chat: E1, id: 'M7', file: 'logo.svg' }, { chat: SARI, id: 'M99', file: 'logo.svg' }] }),
     readAll: () => { Object.keys(unread).forEach(k => { unread[k] = 0; }); version++; return true; },
     about: a => ({ members: a.chat === E1 ? 'Raka Pratama, Sari Dewi, +62 811-0000-0000, Anda' : 'Sari Dewi, Anda', size: 4 }),
@@ -141,7 +148,7 @@ module.exports = async (page, catat, out) => {
   const titik = () => page.evaluate(() => document.querySelector('#app').innerText.includes(':'));
   cek('tidak ada titik dua di halaman penautan', !(await titik()));
 
-  await page.evaluate(() => window.__set({ paired: true, connected: true, number: '6281234567890', qr: '', qrState: '' })); await wait(1500);
+  await page.evaluate(() => window.__set({ paired: true, connected: true, number: '6281234567890', name: 'Akun Contoh', qr: '', qrState: '' })); await wait(1500);
   cek('sesudah tertaut langsung ke chat', await sembunyi('#tabLink') && !(await sembunyi('#tabChat')));
   await require('./uji-chat.js')(page, cek, out);
 
@@ -149,11 +156,23 @@ module.exports = async (page, catat, out) => {
   await layar(412, 915);
   await page.evaluate(() => { window.__set({ connected: true, problem: '' }); });
   await page.$eval('#chatFilter [data-tab="set"]', e => e.click()); await wait(1400);
-  cek('pengaturan menampilkan nomornya', await text('#meNumber') === '+62 812-3456-7890' && await text('#meState') === 'Tersambung');
-  await foto('hp-atur');
-  await page.$eval('#chatScroll', e => { e.scrollTop = 9999; }); await wait(200);
-  await foto('hp-atur-bawah');
-  cek('tidak ada titik dua di pengaturan', !(await page.$eval('#setPane', e => e.innerText.includes(':'))));
+  cek('halaman Anda menampilkan nama dan keadaannya', await text('#meName') === 'Akun Contoh' && await text('#meState') === 'Tersambung' && await sembunyi('#chatTitle'));
+  await foto('hp-anda');
+  cek('tidak ada titik dua di halaman Anda', !(await page.$eval('#setPane', e => e.innerText.includes(':'))));
+  const buka = async nama => { await page.$eval(`#setPane [data-pane="${nama}"]`, e => e.click()); await wait(500); };
+  const balik = async () => { const r = await page.evaluate(() => window.onAndroidBack()); await wait(150); return r; };
+  await page.$eval('#toHistory', e => e.click()); await wait(200);
+  cek('riwayat bisa diminta lagi', await page.evaluate(() => window.__calls.some(c => c.startsWith('chat refill'))) && (await text('#historyNote')).startsWith('Menyinkronkan'));
+  await page.$eval('#myQr', e => e.click()); await wait(400); await foto('hp-anda-qr');
+  cek('QR kontak tampil', (await text('#sheetBox')).startsWith('Akun Contoh') && !!(await page.$('#sheetBox .my-qr')));
+  await balik();
+  for (const [nama, gambar] of [['paneAccount', 'akun'], ['panePrivacy', 'privasi'], ['paneChat', 'obrolan'], ['paneStore', 'simpan'], ['paneLink', 'sambungan']]) {
+    await buka(nama);
+    cek('bagian ' + gambar + ' terbuka', !(await sembunyi('#' + nama)) && await sembunyi('#setPane') && !(await page.$eval('#' + nama, e => e.innerText.replace(/\d\d.\d\d/g, '').includes(':'))));
+    await foto('hp-anda-' + gambar);
+    if (nama === 'paneAccount') cek('nomor tampil di Akun', await text('#meNumber') === '+62 812-3456-7890');
+    if (nama !== 'paneLink') cek('kembali dari ' + gambar, await balik() && !(await sembunyi('#setPane')));
+  }
   await tekan('#battery'); await tekan('#samsung');
   cek('tombol baterai jalan', await page.evaluate(() => window.__calls.includes('battery') && window.__calls.includes('samsung')));
   await tekan('#power'); await wait(600);
@@ -163,11 +182,14 @@ module.exports = async (page, catat, out) => {
   cek('dibuka lagi saat mati tetap ke chat', !(await sembunyi('#tabChat')) && (await text('#chatNote')).includes('sedang dimatikan') && await page.$$eval('#chatList .wa-row', l => l.length) > 2);
   await foto('hp-mati');
   await page.$eval('#chatFilter [data-tab="set"]', e => e.click()); await wait(300);
-  cek('nomor tetap tampil saat mati', await text('#meNumber') === '+62 812-3456-7890');
+  cek('nama tetap tampil saat mati', await text('#meName') === 'Akun Contoh');
+  await buka('paneAccount');
   await tekan('#logout'); await wait(100); await tekan('#logout'); await wait(200);
   cek('memutus perlu sambungan', !(await page.evaluate(() => window.__calls.includes('logout'))));
+  await balik(); await buka('paneLink');
   await tekan('#power'); await wait(600);
   cek('sambungan bisa dinyalakan lagi', await text('#meState') === 'Tersambung');
+  await balik(); await buka('paneAccount');
   await tekan('#logout'); await wait(150);
   cek('putus tautan perlu dua ketukan', (await text('#logout')).includes('sekali lagi') && !(await page.evaluate(() => window.__calls.includes('logout'))));
   await wait(4200);

@@ -57,50 +57,74 @@
     <div class="wa-side" id="chatSide">
       <div class="wa-scroll" id="chatScroll">
         <h2 id="chatTitle">Chat</h2>
-        <label class="wa-seek" id="chatSeek"><input id="chatFind" type="text" autocomplete="off" placeholder="Cari nama atau nomor" aria-label="Cari nama atau nomor"></label>
-        <button class="wa-chip" id="onlyNew" hidden>Belum dibaca saja, ketuk untuk semua</button>
+        <label class="wa-seek" id="chatSeek"><input id="chatFind" type="text" autocomplete="off" placeholder="Cari" aria-label="Cari nama atau nomor"></label>
+        <div class="wa-chips" id="chips" role="group" aria-label="Saringan"></div>
         <p class="wa-note" id="chatNote" hidden></p>
         <div class="wa-cards" id="stories" role="group" aria-label="Status" hidden></div>
         <div id="chatList"></div>
         <div class="wa-set" id="setPane" hidden>
-          <div class="card me" id="meCard">
+          <div class="me" id="meCard">
             <span id="meFace"></span>
-            <div><strong id="meNumber"></strong><p id="meState"></p></div>
+            <h2 id="meName"></h2>
+            <p>Ini adalah perangkat tertaut.</p>
+            <p class="state" id="meState"></p>
           </div>
+          <div class="card list"><button id="toStar" data-icon="star">Berbintang</button></div>
+          <div class="card list"><button id="toHistory" data-icon="sync">Riwayat obrolan</button></div>
+          <p class="fact" id="historyNote">Buka WhatsApp di HP utama supaya pesan lama terkirim ke sini.</p>
+          <div class="card list">
+            <button data-pane="paneAccount" data-icon="key">Akun</button>
+            <button data-pane="panePrivacy" data-icon="lock">Privasi</button>
+            <button data-pane="paneChat" data-icon="chat">Obrolan</button>
+            <button data-pane="paneStore" data-icon="box">Penyimpanan</button>
+            <button data-pane="paneLink" data-icon="wifi">Sambungan</button>
+          </div>
+          <p class="fact ver" id="version"></p>
+        </div>
+        <div class="wa-set wa-pane" id="paneAccount" hidden>
           <div class="card">
-            <label class="option"><input id="power" type="checkbox"><span><strong>Tetap tersambung</strong>Pesan yang masuk langsung tercatat walau aplikasinya ditutup. Kalau dimatikan, chat lama tetap bisa dibaca.</span></label>
-            <label class="option"><input id="chatRead" type="checkbox"><span><strong>Kirim tanda sudah dibaca</strong>Kalau mati, orangnya tidak tahu kamu membuka chat atau statusnya dari sini, dan di HP utama tetap belum dibaca.</span></label>
-            <label class="option"><input id="chatGlass" type="checkbox"><span><strong>Efek kaca</strong>Matikan kalau menggulirnya terasa berat di HP ini.</span></label>
+            <p class="pair-line"><span>Nomor</span><strong id="meNumber"></strong></p>
           </div>
-          <h4>Biar tidak terputus</h4>
+          <div class="card"><button class="act danger" id="logout"><span>Putuskan tautan</span></button></div>
+          <p class="fact">Semua chat di aplikasi ini ikut terhapus. Untuk memakainya lagi, tinggal pindai QR.</p>
+        </div>
+        <div class="wa-set wa-pane" id="panePrivacy" hidden>
+          <div class="card"><label class="option"><input id="chatRead" type="checkbox"><span><strong>Kirim tanda sudah dibaca</strong></span></label></div>
+          <p class="fact">Kalau mati, orangnya tidak tahu kamu membuka chat atau statusnya dari sini, dan di HP utama tetap belum dibaca.</p>
+        </div>
+        <div class="wa-set wa-pane" id="paneChat" hidden>
+          <div class="card"><label class="option"><input id="chatGlass" type="checkbox"><span><strong>Efek kaca</strong></span></label></div>
+          <p class="fact">Matikan kalau menggulirnya terasa berat di HP ini.</p>
+          <div class="card"><button class="act danger" id="wipe"><span>Kosongkan chat di aplikasi ini</span></button></div>
+          <p class="fact">Yang dikosongkan cuma salinan di MhyWa. WhatsApp di HP utama tidak berubah.</p>
+        </div>
+        <div class="wa-set wa-pane" id="paneStore" hidden>
+          <div class="card">
+            <p class="pair-line"><span>Unduhan</span><strong id="useMedia"></strong></p>
+            <p class="pair-line"><span>Tulisan dan foto profil</span><strong id="useText"></strong></p>
+          </div>
+          <div class="card" id="clearCard"><button class="act" id="clearMedia"><span>Hapus semua unduhan</span></button></div>
+          <p class="fact">Foto, video, dan berkas baru diunduh saat kamu mengetuknya.</p>
+        </div>
+        <div class="wa-set wa-pane" id="paneLink" hidden>
+          <div class="card"><label class="option"><input id="power" type="checkbox"><span><strong>Tetap tersambung</strong></span></label></div>
+          <p class="fact">Pesan yang masuk langsung tercatat walau aplikasinya ditutup. Kalau dimatikan, chat lama tetap bisa dibaca.</p>
           <div class="card">
             <div class="check" id="rowBattery"><i></i><span>Penghematan baterai dimatikan untuk MhyWa</span><button id="battery">Atur</button></div>
             <div class="check manual" id="rowSamsung"><i></i><span>Masuk daftar Aplikasi yang tidak pernah tidur</span><button id="samsung">Buka</button></div>
           </div>
-          <h4>Penyimpanan</h4>
-          <div class="card">
-            <p class="fact" id="usage"></p>
-            <button class="act" id="clearMedia"><span>Hapus semua unduhan</span></button>
-            <button class="act danger" id="wipe"><span>Kosongkan chat di aplikasi ini</span></button>
-            <p class="fact">Yang dikosongkan cuma salinan di MhyWa. WhatsApp di HP utama tidak berubah.</p>
-          </div>
-          <h4>Tautan</h4>
-          <div class="card">
-            <button class="act danger" id="logout"><span>Putuskan tautan</span></button>
-            <p class="fact">Semua chat di aplikasi ini ikut terhapus. Untuk memakainya lagi, tinggal pindai QR.</p>
-          </div>
-          <details class="card">
-            <summary>Catatan sambungan</summary>
-            <pre id="log"></pre>
-            <p class="fact">Isi pesan orang tidak pernah masuk catatan ini.</p>
-          </details>
-          <p class="fact ver" id="version"></p>
+          <p class="fact">Dua hal itu menjaga sambungannya tidak diputus HP.</p>
+          <h4>Catatan sambungan</h4>
+          <div class="card"><pre id="log"></pre></div>
+          <p class="fact">Isi pesan orang tidak pernah masuk catatan ini.</p>
         </div>
       </div>
       <header class="wa-bar">
         <button class="wa-ic" id="chatMore" aria-label="Pilihan"></button>
         <button class="wa-ic" id="chatHome" aria-label="Kembali" hidden></button>
+        <button class="wa-ic" id="chatLook" aria-label="Cari chat" hidden></button>
         <span class="mid" id="chatSmall" aria-hidden="true">Chat</span>
+        <button class="wa-ic" id="myQr" aria-label="QR kontakmu" hidden></button>
         <button class="wa-ic" id="chatCam" aria-label="Kamera"></button>
         <button class="wa-ic go" id="chatNew" aria-label="Chat baru"></button>
       </header>

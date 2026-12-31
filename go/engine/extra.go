@@ -19,7 +19,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// Pelengkap tampilan chat, yaitu pesan suara, penerusan, stiker, panggilan, dan anggota grup.
+// Pelengkap tampilan chat, yaitu pesan suara, penerusan, stiker, panggilan, anggota grup, komunitas, bintang, dan favorit.
 
 const (
 	voiceRate   = 16000 // laju rekaman dari aplikasi, 16 bit mono
@@ -305,9 +305,9 @@ func (b *bridge) callLog(c *waSyncAction.CallLogRecord) {
 	if info.Chat.User == "" {
 		return
 	}
-	e := slip{kind: "panggilan", text: "Panggilan suara"}
+	e := slip{kind: "panggilan", text: "Telepon suara"}
 	if c.GetIsVideo() {
-		e.text = "Panggilan video"
+		e.text = "Telepon video"
 	}
 	switch c.GetCallResult() {
 	case waSyncAction.CallLogRecord_MISSED, waSyncAction.CallLogRecord_CANCELLED, waSyncAction.CallLogRecord_UNAVAILABLE, waSyncAction.CallLogRecord_ABANDONED:
@@ -403,4 +403,192 @@ func (x *inbox) readAll(b *bridge) error {
 		x.open(r, "", b)
 	}
 	return nil
+}
+
+/* ---------- Komunitas ---------- */
+
+func (x *inbox) isCommunity(j types.JID) bool {
+	var yes int
+	return j.Server == types.GroupServer && x.db.QueryRow(`SELECT 1 FROM communities WHERE jid=?`, j.ToNonAD().String()).Scan(&yes) == nil
+}
+
+func (x *inbox) communities() map[string]string {
+	out := map[string]string{}
+	rows, err := x.db.Query(`SELECT jid,name FROM communities`)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, name string
+		if rows.Scan(&id, &name) == nil {
+			out[id] = name
+		}
+	}
+	return out
+}
+
+// setCommunity mencatat nama komunitas dari induknya, atau dari grup pengumumannya yang namanya sama.
+func (x *inbox) setCommunity(g *types.GroupInfo) {
+	id := g.JID
+	if !g.IsParent {
+		if !g.IsDefaultSubGroup || g.LinkedParentJID.User == "" {
+			return
+		}
+		id = g.LinkedParentJID
+	}
+	if g.Name == "" {
+		return
+	}
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	x.exec(`INSERT OR REPLACE INTO communities(jid,name) VALUES(?,?)`, id.ToNonAD().String(), clip(strings.Join(strings.Fields(g.Name), " "), 100))
+	x.version.Add(1)
+}
+
+func (x *inbox) setParent(g *types.GroupInfo) {
+	parent := ""
+	if g.LinkedParentJID.User != "" {
+		parent = g.LinkedParentJID.ToNonAD().String()
+	}
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	x.exec(`UPDATE chats SET parent=?, news=? WHERE jid=?`, parent, flagInt(g.IsDefaultSubGroup), g.JID.ToNonAD().String())
+}
+
+/* ---------- Bintang dan favorit ---------- */
+
+func (x *inbox) setStar(room, id string, on bool) {
+	if room == "" || id == "" {
+		return
+	}
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if on {
+		x.exec(`INSERT OR IGNORE INTO stars(chat,id) VALUES(?,?)`, room, id)
+	} else {
+		x.exec(`DELETE FROM stars WHERE chat=? AND id=?`, room, id)
+	}
+	x.changed(room)
+}
+
+// chatStar memberi atau mencabut bintang, di sini dan di HP utama.
+func (b *bridge) chatStar(a chatArgs) error {
+	s, err := b.view.find(a.Chat, a.ID)
+	if err != nil {
+		return err
+	}
+	to, err := b.view.address(a.Chat)
+	if err != nil {
+		return err
+	}
+	who, err := types.ParseJID(s.Sender)
+	if err != nil {
+		return err
+	}
+	if s.Mine || who.User == "" {
+		who = to // pustakanya menulis nol untuk pengirim yang sama dengan obrolannya
+	}
+	if b.line.star == nil {
+		return errOffline
+	}
+	if err := b.line.star(to, who, s.ID, s.Mine, a.On); err != nil {
+		logs.add("Bintang gagal dikirim, " + err.Error())
+		return userError("Bintangnya gagal disimpan, coba lagi.")
+	}
+	b.view.setStar(a.Chat, s.ID, a.On)
+	return nil
+}
+
+type starRow struct {
+	Chat  string `json:"chat"`
+	Name  string `json:"name"`
+	Group bool   `json:"group,omitempty"`
+	Msg   msgRow `json:"msg"`
+}
+
+func (x *inbox) starred() (any, error) {
+	rows, err := x.db.Query(`SELECT ` + msgColumns + ` FROM msgs WHERE EXISTS(SELECT 1 FROM stars WHERE stars.chat=msgs.chat AND stars.id=msgs.id) ORDER BY at DESC, n DESC LIMIT 200`)
+	if err != nil {
+		return nil, err
+	}
+	out := []starRow{}
+	for rows.Next() {
+		m, err := scanMsg(rows)
+		if err != nil {
+			rows.Close()
+			return nil, err
+		}
+		m.Thumb, m.Wave = "", ""
+		out = append(out, starRow{Msg: m})
+	}
+	rows.Close()
+	for i := range out {
+		c := &out[i]
+		_ = x.db.QueryRow(`SELECT chat, IFNULL((SELECT name FROM chats WHERE jid=msgs.chat),'') FROM msgs WHERE n=?`, c.Msg.N).Scan(&c.Chat, &c.Name)
+		if c.Group = strings.HasSuffix(c.Chat, "@"+types.GroupServer); c.Name == "" {
+			c.Name = roomName(c.Chat)
+		}
+		c.Msg.Text = short(slip{kind: c.Msg.Kind, text: c.Msg.Text, name: c.Msg.Name}, 240)
+	}
+	return map[string]any{"starred": out}, nil
+}
+
+// setFav menandai favorit di aplikasi ini saja.
+func (x *inbox) setFav(room string, on bool) {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if on {
+		x.exec(`INSERT OR IGNORE INTO favs(chat,own) VALUES(?,1)`, room)
+	} else {
+		x.exec(`DELETE FROM favs WHERE chat=?`, room)
+	}
+	x.version.Add(1)
+}
+
+// favorites mengganti daftar favorit dengan yang dikirim HP utama. Yang ditambah di aplikasi ini tetap ada.
+func (b *bridge) favorites(list []*waSyncAction.FavoritesAction_Favorite) {
+	x := b.view
+	var rooms []string
+	for _, f := range list {
+		if j, err := types.ParseJID(f.GetID()); err == nil && j.User != "" {
+			if room := b.roomKey(types.MessageInfo{MessageSource: types.MessageSource{Chat: j}}); room != "" {
+				rooms = append(rooms, room)
+			}
+		}
+	}
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	x.exec(`DELETE FROM favs WHERE own=0`)
+	for _, r := range rooms {
+		x.exec(`INSERT OR IGNORE INTO favs(chat,own) VALUES(?,0)`, r)
+	}
+	x.version.Add(1)
+}
+
+/* ---------- Halaman Anda ---------- */
+
+// refill meminta lagi pesan lama untuk chat yang isinya masih sedikit.
+func (b *bridge) refill() any {
+	b.view.setMeta("filled", "")
+	busy := b.filling.Load()
+	go b.prime()
+	return map[string]any{"busy": busy}
+}
+
+// myQR membuat QR kontak pemilik nomor, supaya orang bisa memindainya untuk mulai chat.
+func (b *bridge) myQR() (any, error) {
+	if b.line.contactQR == nil {
+		return nil, errOffline
+	}
+	link, err := b.line.contactQR()
+	if err != nil {
+		logs.add("QR kontak gagal diambil, " + err.Error())
+		return nil, userError("QR kontaknya gagal diambil. Coba lagi sebentar.")
+	}
+	image, err := qrDataURI(link)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"image": image}, nil
 }
