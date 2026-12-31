@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS chats(
 	parent TEXT NOT NULL DEFAULT '', news INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS communities(jid TEXT PRIMARY KEY, name TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS stars(chat TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(chat, id));
+CREATE TABLE IF NOT EXISTS pins(chat TEXT NOT NULL, id TEXT NOT NULL, live INTEGER NOT NULL, at INTEGER NOT NULL, until INTEGER NOT NULL, PRIMARY KEY(chat, id));
 CREATE TABLE IF NOT EXISTS favs(chat TEXT PRIMARY KEY, own INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS msgs(
 	n INTEGER PRIMARY KEY, chat TEXT NOT NULL, id TEXT NOT NULL, sender TEXT NOT NULL DEFAULT '', who TEXT NOT NULL DEFAULT '',
@@ -127,6 +128,9 @@ type line struct {
 	contact   func(types.JID) types.ContactInfo
 	contacts  func() map[types.JID]types.ContactInfo
 	settings  func(types.JID) types.LocalChatSettings
+	saved     func() map[types.JID]types.LocalChatSettings // semua sematan dan arsip yang tercatat
+	resync    func() error                                 // meminta ulang sematan dan arsip dari server
+	pin       func(chat types.JID, on bool) error
 	groups    func() ([]*types.GroupInfo, error)
 	group     func(types.JID) (*types.GroupInfo, error)
 	known     func(chat types.JID) []anchor
@@ -516,6 +520,9 @@ func (b *bridge) record(v *events.Message, live bool) {
 	case m.ReactionMessage != nil:
 		b.reacted(room, m.ReactionMessage.GetKey().GetID(), info, m.ReactionMessage.GetText())
 		return
+	case m.PinInChatMessage != nil:
+		b.pinnedMessage(room, info, m)
+		return
 	case m.SecretEncryptedMessage != nil:
 		// Bentuk baru untuk menyunting pesan, isinya terkunci dengan kunci pesan aslinya.
 		s := m.SecretEncryptedMessage
@@ -650,7 +657,7 @@ func (b *bridge) ensure(room string, chat types.JID) {
 	if x.exec(`INSERT OR IGNORE INTO chats(jid,raw) VALUES(?,?)`, room, chat.ToNonAD().String()) == 0 || b.line.settings == nil {
 		return
 	}
-	if s := b.line.settings(chat); s.Found {
+	if s := b.saved(chat); s.Found {
 		x.exec(`UPDATE chats SET pinned=?, archived=?, muted=? WHERE jid=?`, flagInt(s.Pinned), flagInt(s.Archived), s.MutedUntil.Unix(), room)
 	}
 }
@@ -680,20 +687,15 @@ func short(e slip, most int) string {
 	return clip(s, most)
 }
 
-// revoked menandai pesan yang ditarik. Isinya tetap tampil di aplikasi dengan tanda merah. Status yang dihapus benar
-// benar hilang.
+// revoked menandai pesan atau status yang ditarik. Isinya tetap tampil di aplikasi dengan tanda merah.
 func (x *inbox) revoked(room, id, by string) {
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	if room == statusRoom {
-		x.remove(`chat=? AND id=?`, room, id)
-	} else {
-		del := 1
-		if by != "" {
-			del = 2
-		}
-		x.exec(`UPDATE msgs SET del=? WHERE chat=? AND id=? AND del=0`, del, room, id)
+	del := 1
+	if by != "" {
+		del = 2
 	}
+	x.exec(`UPDATE msgs SET del=? WHERE chat=? AND id=? AND del=0`, del, room, id)
 	x.changed(room)
 }
 
@@ -749,6 +751,8 @@ func (b *bridge) recordSent(to types.JID, id types.MessageID, m *waE2E.Message) 
 	switch {
 	case m.ReactionMessage != nil:
 		b.reacted(room, m.ReactionMessage.GetKey().GetID(), info, m.ReactionMessage.GetText())
+	case m.PinInChatMessage != nil:
+		b.pinnedMessage(room, info, m)
 	case m.ProtocolMessage != nil:
 		if m.ProtocolMessage.GetType() == waE2E.ProtocolMessage_REVOKE {
 			b.view.revoked(room, m.ProtocolMessage.GetKey().GetID(), "")
@@ -839,6 +843,7 @@ func (x *inbox) remove(where string, args ...any) int64 {
 func (x *inbox) tidy(now time.Time) {
 	n := x.remove(`chat=? AND at<?`, statusRoom, now.Add(-statusTTL).Unix())
 	n += x.remove(`gone>0 AND gone<?`, now.Unix())
+	x.exec(`DELETE FROM pins WHERE until<?`, now.Unix())
 	rows, err := x.db.Query(`SELECT chat FROM msgs GROUP BY chat HAVING COUNT(*)>?`, inboxPerChat+100)
 	if err == nil {
 		var full []string
@@ -868,7 +873,7 @@ func (x *inbox) tidy(now time.Time) {
 func (x *inbox) wipe() {
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	for _, t := range []string{"msgs", "chats", "reacts", "faces", "communities", "stars", "favs"} {
+	for _, t := range []string{"msgs", "chats", "reacts", "faces", "communities", "stars", "favs", "pins"} {
 		x.exec(`DELETE FROM ` + t)
 	}
 	x.exec(`VACUUM`)

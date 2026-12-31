@@ -65,9 +65,8 @@
 .wa-story > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .wa-story::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(rgba(0, 0, 0, .22), transparent 34%, transparent 52%, rgba(0, 0, 0, .72)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
 .wa-story > .say { position: absolute; z-index: 1; inset: 58px 14px 54px; display: flex; align-items: center; overflow: hidden; font-size: 18px; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; }
-.wa-story .wa-face { position: absolute; z-index: 1; left: 13px; top: 13px; width: 40px; height: 40px; box-shadow: 0 0 0 2px var(--base), 0 0 0 4px #8A8C8C; overflow: visible; }
+.wa-story .wa-face { position: absolute; z-index: 1; left: 13px; top: 13px; width: 40px; height: 40px; box-shadow: 0 0 0 4.5px var(--base); overflow: visible; }
 .wa-story .wa-face img { border-radius: 50%; }
-.wa-story.fresh .wa-face { box-shadow: 0 0 0 2px var(--base), 0 0 0 4.5px var(--acc); }
 .wa-story > div { position: absolute; z-index: 1; left: 14px; right: 12px; bottom: 11px; font-size: 15px; line-height: 19px; }
 .wa-story strong, .wa-story small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wa-story strong { font-weight: 600; }
@@ -100,9 +99,16 @@
 .picks .wa-txt p { min-height: 0; font-size: 14px; line-height: 18px; }
 .picks .wa-txt p:empty, .picks .wa-txt time { display: none; }
 
-/* Lingkaran hijau di foto berarti orangnya punya status baru, abu berarti sudah dilihat. */
-.wa-face.ring { overflow: visible; box-shadow: 0 0 0 2.5px var(--base), 0 0 0 5px #8A8C8C; transform: scale(.9); }
-.wa-face.ring.fresh { box-shadow: 0 0 0 2.5px var(--base), 0 0 0 5.5px var(--acc); }
+/* Lingkaran status di sekeliling foto. Merah berarti statusnya sudah dihapus orangnya. */
+.wa-face.ring { overflow: visible; transform: scale(.9); }
+.wa svg.segs { position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); stroke-width: 4.2; stroke-linecap: butt; transform: rotate(-90deg); }
+.wa-story svg.segs { stroke-width: 5.4; }
+.segs .fresh { stroke: var(--acc); }
+.segs .seen { stroke: #8A8C8C; }
+.segs .gone { stroke: #FF4D45; }
+.wa-del { display: inline-block; padding: 2px 9px; border-radius: 10px; background: #D9352D; color: #fff; font-size: 12px; line-height: 16px; font-weight: 600; text-shadow: none; }
+.wa-story .wa-del { position: absolute; z-index: 1; right: 12px; top: 23px; }
+.wa-name .wa-del { margin-left: 7px; padding: 0 7px; font-size: 11.5px; }
 .wa-face.ring img { border-radius: 50%; }
 .wa-txt p .sign { display: inline-block; width: 18px; height: 18px; margin-right: 5px; vertical-align: -3.5px; }
 .wa svg.full { fill-rule: evenodd; }
@@ -161,6 +167,19 @@
 .wa-name strong { font-size: 16px; line-height: 19px; font-weight: 600; }
 .wa-name small { color: #D3D5D5; font-size: 13px; line-height: 16px; }
 .wa-msgs { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 70px 14px calc(var(--low) + 8px); overflow-anchor: none; touch-action: pan-y; }
+/* Pesan yang disematkan, di bawah nama chatnya. */
+.wa-pin { position: absolute; z-index: 3; top: 64px; left: 14px; right: 14px; height: 46px; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-radius: 23px; text-align: left; }
+.wa-pin[hidden] { display: none; }
+.wa-pin svg { width: 19px; height: 19px; color: var(--acc); fill: currentColor; stroke-width: 1.4; transform: rotate(38deg); }
+.wa-pin .wa-name strong { font-size: 13.5px; line-height: 17px; }
+.wa-pin .wa-name small { font-size: 13.5px; line-height: 17px; }
+#pinBits { display: flex; flex-direction: column; gap: 2px; height: 26px; }
+#pinBits:empty { display: none; }
+#pinBits i { flex: 1; width: 3px; border-radius: 2px; background: rgba(255, 255, 255, .28); }
+#pinBits i.on { background: var(--acc); }
+.wa-room.pinned .wa-msgs { padding-top: 124px; }
+.wa-room.pinned::before { height: 146px; }
+.wa-meta svg.stuck { width: 13px; height: 13px; fill: currentColor; stroke-width: 1.4; transform: rotate(38deg); }
 .wa-more, .wa-day, .wa-info { display: block; width: fit-content; margin: 12px auto; padding: 5px 14px; border-radius: 15px; background: var(--in); color: #C4C6C6; font-size: 13px; line-height: 18px; font-weight: 500; text-align: center; }
 .wa-more { min-height: 44px; padding: 0 18px; border-radius: 22px; color: var(--acc); font-size: 14px; }
 .wa-more:disabled { opacity: 1; color: #C4C6C6; }
@@ -296,6 +315,8 @@
 .wa-bits:empty { display: none; }
 .wa-bits i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .34); }
 .wa-bits i.on { background: #fff; }
+.wa-bits i.gone { background: rgba(255, 77, 69, .5); }
+.wa-bits i.gone.on { background: #FF4D45; }
 .wa-view > .wa-bar { grid-row: 2; position: relative; top: auto; left: auto; right: auto; margin: 10px 14px 0; }
 .wa-view .wa-name { text-shadow: 0 1px 6px rgba(0, 0, 0, .6); }
 .wa-stage { grid-area: 1 / 1 / -1 / -1; position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -386,7 +407,7 @@
   .wa-main, .wa.in-room .wa-side, .wa.in-room .wa-main { display: block; }
   .wa.in-room .wa-main { animation: none; }
   #roomBack { display: none; }
-  .wa-room > .wa-bar { left: max(20px, calc((100% - 860px) / 2)); right: max(20px, calc((100% - 860px) / 2)); }
+  .wa-room > .wa-bar, .wa-pin { left: max(20px, calc((100% - 860px) / 2)); right: max(20px, calc((100% - 860px) / 2)); }
   .wa-shade { align-items: center; }
   .wa-msgs, .wa-room > .wa-write { padding-left: max(24px, calc((100% - 860px) / 2)); padding-right: max(24px, calc((100% - 860px) / 2)); }
 }

@@ -30,7 +30,8 @@ const chatMock = window => {
   const names = { [E1]: 'Kelas Mekatronika E1', [SARI]: 'Sari Dewi', [RAKA]: 'Raka Pratama', [LAMA]: 'Alumni SMA', '555001@g.us': 'Mekatronika 24', '555002@g.us': 'Hanya materi', '555003@g.us': 'KOMUNITAS A', '628444@s.whatsapp.net': 'Toko Lama' }, unread = { [SARI]: 2, '555001@g.us': 3 };
   const people = [{ who: 'Sari Dewi', chat: SARI, at: now - 3000, fresh: 2, items: [
     m(55, { kind: 'teks', text: 'Akhirnya libur juga', bg: 0xFF7A3E9D }), m(50, { kind: 'foto', w: 900, h: 1600, size: 900000, thumb: kecil, text: 'Pantai pagi ini' })] },
-    { who: 'Raka Pratama', chat: RAKA, at: now - 9000, fresh: 0, items: [m(150, { sender: RAKA, who: 'Raka Pratama', kind: 'foto', w: 1200, h: 900, size: 700000, thumb: kecil, seen: true })] }];
+    { who: 'Raka Pratama', chat: RAKA, at: now - 9000, fresh: 0, items: [m(150, { sender: RAKA, who: 'Raka Pratama', kind: 'foto', w: 1200, h: 900, size: 700000, thumb: kecil, seen: true }), m(140, { sender: RAKA, who: 'Raka Pratama', text: 'Salah unggah, maaf', bg: 0xFF2E5E4E, seen: true, del: 1 })] }];
+  let semat = { [E1]: true }, tempel = [{ id: 'M2', who: 'Raka Pratama', text: 'Jam 9 aja di lab mekatronika, bawa laporan yang kemarin', until: now + 9e4 }, { id: 'M9', who: 'Sari Dewi', text: 'Laporan Praktikum RSM 4.pdf', until: now + 9e4 }];
   const label = { foto: 'Foto', stiker: 'Stiker', suara: 'Pesan suara', berkas: 'Berkas' };
   const done = (id, err, out) => setTimeout(() => window.onChatCall(id, err, JSON.stringify(out === undefined ? null : out)), 60);
   const find = a => (a.chat === 'status' ? people.flatMap(p => p.items) : rooms[a.chat]).find(x => x.id === a.id);
@@ -41,9 +42,9 @@ const chatMock = window => {
     photo: a => { if (!SENYUM[a.chat]) throw new Error('Tidak ada foto profil, atau disembunyikan pemiliknya.'); return { file: 'logo.svg' }; },
     list: () => ({ version, status: people[0].fresh, faces: Object.assign({}, muka), communities: { '555000@g.us': 'KOMUNITAS A' }, chats: Object.keys(rooms).map(id => {
       const l = rooms[id][rooms[id].length - 1];
-      return { id, name: names[id], group: id.endsWith('g.us'), at: l.at, unread: unread[id] || 0, pinned: id === E1, fav: !!favorit[id], archived: id === '628444@s.whatsapp.net', parent: LINGKUP[id] ? '555000@g.us' : '', news: id === '555003@g.us', last: l.text || label[l.kind] || '', kind: l.kind, who: l.who, mine: l.mine, state: l.state };
-    }).sort((a, b) => b.at - a.at).concat(rooms[LAMA] ? [] : [{ id: LAMA, name: names[LAMA], group: true, at: 0, last: '' }]) }),
-    messages: a => a.version === version ? { same: true, version } : { version, msgs: rooms[a.chat] || [], more: false },
+      return { id, name: names[id], group: id.endsWith('g.us'), at: l.at, unread: unread[id] || 0, pinned: !!semat[id], fav: !!favorit[id], archived: id === '628444@s.whatsapp.net', parent: LINGKUP[id] ? '555000@g.us' : '', news: id === '555003@g.us', last: l.text || label[l.kind] || '', kind: l.kind, who: l.who, mine: l.mine, state: l.state };
+    }).sort((a, b) => b.pinned - a.pinned || b.at - a.at).concat(rooms[LAMA] ? [] : [{ id: LAMA, name: names[LAMA], group: true, at: 0, last: '' }]) }),
+    messages: a => a.version === version ? { same: true, version } : { version, msgs: rooms[a.chat] || [], more: false, pins: a.chat === E1 ? tempel : [] },
     statuses: () => ({ people }), contacts: () => ({ people: Object.keys(names).map(id => ({ id, name: names[id], group: id === E1, last: '' })) }),
     open: a => { if (unread[a.chat]) { unread[a.chat] = 0; version++; } return true; },
     seen: a => { const x = find(a); if (x && !x.seen) { x.seen = true; people[0].fresh--; version++; } return true; },
@@ -54,6 +55,8 @@ const chatMock = window => {
     react: a => { find(a).reacts = a.emoji ? [{ e: a.emoji, who: 'Anda' }] : []; version++; return true; },
     revoke: a => { find(a).del = 1; version++; return true; }, older: a => { if (!rooms[a.chat]) setTimeout(() => { rooms[a.chat] = [m(9100, { text: 'Reuni bulan depan ya' }), m(9090, { sender: RAKA, who: 'Raka Pratama', text: 'Gas' })]; version++; }, 500); return true; },
     starred: () => ({ starred: Object.keys(rooms).flatMap(id => rooms[id].filter(x => x.star).map(x => ({ chat: id, name: names[id], group: id.endsWith('g.us'), msg: Object.assign({}, x) }))) }),
+    pin: a => { semat[a.chat] = a.on; version++; return true; },
+    pinMessage: a => { tempel = tempel.filter(p => p.id !== a.id); if (a.on) tempel.unshift({ id: a.id, who: find(a).who, mine: find(a).mine, text: find(a).text, until: now + a.secs }); version++; return true; },
     star: a => { find(a).star = a.on; version++; return true; }, fav: a => { favorit[a.chat] = a.on; version++; return true; }, refill: () => ({ busy: false }),
     myQr: () => ({ image: 'logo.svg' }),
     calls: () => ({ calls: [{ id: 'T1', chat: SARI, name: 'Sari Dewi', at: now - 4300, text: 'Telepon suara', note: 'Tak terjawab' }, { id: 'T2', chat: RAKA, name: 'Raka Pratama', at: now - 90000, text: 'Telepon video', mine: true }] }),
@@ -71,8 +74,9 @@ const chatMock = window => {
     takePhoto: () => { window.__calls.push('kamera'); setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'Foto kamera.jpg', mime: 'image/jpeg', size: 310000 }), 80); },
     startRecord: () => setTimeout(() => window.onRecord('mulai'), 40),
     stopRecord: keep => { window.__calls.push('rekam ' + keep); setTimeout(() => window.onRecord(keep ? 'selesai' : 'batal', 'rekaman', 3.2), 40); },
-    openMedia: (f, name) => window.__calls.push('buka ' + name), saveMedia: (f, name) => window.__calls.push('simpan ' + name), openUrl: u => window.__calls.push('tautan ' + u)
+    openMedia: (f, name) => window.__calls.push('buka ' + name), saveMedia: (f, name) => window.__calls.push('simpan ' + name), keepMedia: (f, name) => window.__calls.push('galeri ' + name), openUrl: u => window.__calls.push('tautan ' + u)
   });
+  window.__hapusStatus = () => { people[0].items[1].del = 1; version++; };
   window.__versi = () => { version++; };
   window.__masuk = (chat, text) => { rooms[chat].push(m(0, { text })); if (chat !== E1) unread[chat] = (unread[chat] || 0) + 1; version++; };
 };
@@ -186,6 +190,16 @@ module.exports = async (page, catat, out) => {
   await buka('paneAccount');
   await tekan('#logout'); await wait(100); await tekan('#logout'); await wait(200);
   cek('memutus perlu sambungan', !(await page.evaluate(() => window.__calls.includes('logout'))));
+  await balik(); await buka('paneChat');
+  const lebar = () => page.evaluate(() => innerWidth), awal = await lebar();
+  await tekan('#sizes [data-size="kecil"]'); await wait(300);
+  const kecil = await lebar();
+  await foto('hp-ukuran-kecil');
+  await tekan('#sizes [data-size="besar"]'); await wait(300);
+  const besar = await lebar();
+  cek('ukuran tampilan bisa diatur ' + [kecil, awal, besar], kecil > awal && awal > besar && besar >= 412 && await page.evaluate(() => localStorage.getItem('ukuran')) === 'besar');
+  await tekan('#sizes [data-size="normal"]'); await wait(300);
+  cek('ukuran kembali normal', await lebar() === awal);
   await balik(); await buka('paneLink');
   await tekan('#power'); await wait(600);
   cek('sambungan bisa dinyalakan lagi', await text('#meState') === 'Tersambung');

@@ -56,10 +56,22 @@ tunggu_js "document.querySelectorAll('#chatList .wa-row').length > 0" 20 >/dev/n
 periksa "langsung ke daftar chat" "document.querySelectorAll('#chatList .wa-row').length + ' ' + document.querySelector('#chatFilter [data-tab=all] em').textContent + ' ' + document.querySelector('#chatNote').textContent.slice(0, 27)" "^2 1 Sambungannya sedang dimatik"
 periksa "foto profil tampil" "String((document.querySelector('#chatList .wa-row .wa-face img')||{}).naturalWidth > 10)" "true"
 layar 20_chat
+periksa "ukuran tampilan mengecil" "String(Math.round(100 * screen.width / innerWidth))" "^(8[234]|7[0-9])$"
+periksa "chat yang disematkan di paling atas" "document.querySelector('#chatList .wa-row').dataset.id + ' ' + !!document.querySelector('#chatList .wa-row svg.pin')" "^628222@s.whatsapp.net true$"
+js "document.querySelector('#chatFilter [data-tab=status]').click(); 'ok'" >/dev/null; sleep 2
+periksa "status yang dihapus ditandai merah" "document.querySelector('#stories .segs circle').getAttribute('class') + ' ' + document.querySelector('#stories .wa-del').textContent" "^gone Dihapus$"
+layar 20b_status
+js "document.querySelector('#stories .wa-story').click(); 'ok'" >/dev/null; sleep 2
+layar 20c_status_dibuka
+js "document.querySelector('#viewSave').click(); 'ok'" >/dev/null; sleep 4
+adb shell "content query --uri content://media/external/images/media --projection _display_name:relative_path:is_pending" > "$OUT/galeri.txt" 2>&1
+grep -q "Status Sari Contoh.*Pictures/MhyWa/.*is_pending=0" "$OUT/galeri.txt" && lulus "status tersimpan ke Galeri" || gagal "status tersimpan ke Galeri ($(tail -c 300 "$OUT/galeri.txt"))"
+js "document.querySelector('#viewBack').click(); document.querySelector('#chatFilter [data-tab=all]').click(); 'ok'" >/dev/null; sleep 1
 js "document.querySelector('#chatList .wa-row[data-id=\"12036@g.us\"]').click(); 'ok'" >/dev/null; sleep 3
 periksa "isi chat dari mesin" "String(document.querySelectorAll('#msgList .m').length) + document.querySelectorAll('#msgList .m.out').length" "^62$"
 periksa "media yang sudah diunduh tampil" "String(document.querySelector('#msgList .wa-pic img:not(.blur)').naturalWidth > 10)" "true"
 layar 21_ruang
+periksa "pesan yang disematkan tampil di atas chat" "String(!document.querySelector('#pinBar').hidden) + ' ' + document.querySelector('#pinText').textContent" "^true Ada yang paham relay"
 periksa "gelombang suara digambar" "String(new Set(document.querySelector('#msgList .wa-wave path').getAttribute('d').split('v').slice(1).map(parseFloat)).size > 5)" "true"
 js "document.querySelector('#msgList .wa-voice button').click(); 'ok'" >/dev/null; sleep 2
 periksa "pesan suara diputar" "String(+document.querySelector('#msgList .wa-wave').getAttribute('aria-valuenow') > 0 || document.querySelector('#msgList .wa-voice span').textContent)" "true|0\\.0[1-9]"

@@ -17,6 +17,7 @@ label { display: block; }
 h1 { margin-top: 12px; font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.026em; }
 .intro p { max-width: 330px; margin: 6px auto 0; color: var(--dim); text-wrap: balance; }
 .switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 27px; background: var(--card); }
+.switch.three { grid-template-columns: 1fr 1fr 1fr; margin-bottom: 9px; }
 .switch button { border-radius: 23px; color: var(--dim); font-weight: 500; }
 .switch button.on { background: #3A3E3D; color: #fff; }
 .qr { display: flex; align-items: center; justify-content: center; width: min(100%, 292px); aspect-ratio: 1; margin: 20px auto 0; padding: 12px; border-radius: 26px; background: #fff; color: #333; font-size: 15px; font-weight: 500; }

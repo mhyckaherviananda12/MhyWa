@@ -163,6 +163,15 @@
     c.chatRead = this.checked;
     window.Native.toast(A.saveConfig(JSON.stringify(c)) ? (this.checked ? 'Tanda dibaca dikirim' : 'Tanda dibaca tidak dikirim') : 'Pilihan gagal disimpan');
   };
+  function drawSizes() {
+    document.querySelectorAll('#sizes button').forEach(function (b) {
+      var on = b.dataset.size === window.Ukuran.get();
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.onclick = function () { window.Ukuran.set(b.dataset.size); drawSizes(); };
+    });
+  }
+  drawSizes();
   $('chatGlass').onchange = function () { Chat.glass(this.checked); };
   $('battery').onclick = function () { A.askBattery(); };
   $('samsung').onclick = function () { A.openSamsungBattery(); };

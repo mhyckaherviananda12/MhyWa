@@ -29,6 +29,7 @@ type bridge struct {
 	ownIDs    func() (types.JID, types.JID)
 	connected func() bool
 	phoneOf   func(types.JID) types.JID // nomor telepon di balik alamat LID
+	lidOf     func(types.JID) types.JID // kebalikannya
 	now       func() time.Time
 
 	answered atomic.Int32 // jawaban HP utama atas permintaan pesan lama
@@ -43,6 +44,7 @@ func newBridge(x *inbox, host Host, wa waClient) *bridge {
 		ownIDs:    func() (types.JID, types.JID) { return types.EmptyJID, types.EmptyJID },
 		connected: func() bool { return true },
 		phoneOf:   func(types.JID) types.JID { return types.EmptyJID },
+		lidOf:     func(types.JID) types.JID { return types.EmptyJID },
 		now:       time.Now,
 	}
 }

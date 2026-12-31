@@ -1,13 +1,16 @@
 package app.mhywa;
 
 import android.content.ContentProvider;
+import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.ParcelFileDescriptor;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.webkit.MimeTypeMap;
 import android.webkit.WebResourceResponse;
@@ -186,6 +189,36 @@ public class ChatFiles extends ContentProvider {
     }
 
     /* ---------------- Untuk aplikasi lain ---------------- */
+
+    /** Salin foto atau video ke Galeri. Mulai Android 10 tidak perlu izin untuk berkas buatan sendiri. */
+    static boolean toGallery(Context c, File engine, String file, String name, String mime) {
+        File from = file(engine, file);
+        if (from == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false;
+        String type = mime == null || mime.isEmpty() ? String.valueOf(mimeOf(file)) : mime.split(";")[0].trim();
+        boolean video = type.startsWith("video/");
+        if (!video && !type.startsWith("image/")) return false;
+        ContentResolver r = c.getContentResolver();
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        v.put(MediaStore.MediaColumns.MIME_TYPE, type);
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, (video ? "Movies" : "Pictures") + "/MhyWa");
+        v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+        Uri to = null;
+        try {
+            to = r.insert(video ? MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) : MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+            if (to == null) return false;
+            try (InputStream in = new FileInputStream(from); OutputStream out = r.openOutputStream(to)) {
+                if (out == null) throw new IOException("tidak bisa ditulis");
+                copy(in, out, Long.MAX_VALUE);
+            }
+            ContentValues done = new ContentValues();
+            done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            return r.update(to, done, null, null) > 0;
+        } catch (Exception e) {
+            try { if (to != null) r.delete(to, null, null); } catch (Exception ignored) { }
+            return false;
+        }
+    }
 
     static Intent view(File engine, String file, String name, String mime) {
         if (file(engine, file) == null || file.endsWith(".apk")) return null;

@@ -487,6 +487,15 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Simpan foto atau video langsung ke Galeri, album MhyWa. Android 9 ke bawah masih memilih foldernya sendiri. */
+        @JavascriptInterface public void keepMedia(String file, String name, String mime) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) { saveMedia(file, name, mime); return; }
+            io.execute(() -> {
+                final boolean ok = ChatFiles.toGallery(MainActivity.this, LinkService.folder(MainActivity.this), file, name, mime);
+                ui.post(() -> MainActivity.this.toast(ok ? "Tersimpan di Galeri, album MhyWa" : "Gagal menyimpan"));
+            });
+        }
+
         /** Simpan media yang sudah diunduh ke folder pilihan. */
         @JavascriptInterface public void saveMedia(String file, String name, String mime) {
             mediaToSave = file;

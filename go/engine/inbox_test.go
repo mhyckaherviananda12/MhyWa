@@ -239,8 +239,15 @@ func TestStatusDanSekaliLihat(t *testing.T) {
 	}
 	id := "S2"
 	r.come(st, sari, "X5", false, &waE2E.Message{ProtocolMessage: &waE2E.ProtocolMessage{Type: waE2E.ProtocolMessage_REVOKE.Enum(), Key: &waCommon.MessageKey{ID: &id}}})
-	if get(); len(out.People[0].Status) != 1 {
-		t.Fatal("status yang dihapus harus hilang")
+	if get(); len(out.People[0].Status) != 2 || out.People[0].Status[1].Del != 1 || out.People[0].Status[0].Del != 0 {
+		t.Fatal("status yang dihapus harus tetap ada dengan tandanya")
+	}
+	r.come(st, sari, "S3", false, text("sebentar saja"))
+	id3 := "S3"
+	r.come(st, sari, "X6", false, &waE2E.Message{ProtocolMessage: &waE2E.ProtocolMessage{Type: waE2E.ProtocolMessage_REVOKE.Enum(), Key: &waCommon.MessageKey{ID: &id3}}})
+	_ = r.call("seen", map[string]any{"chat": statusRoom, "id": "S3"}, nil)
+	if get(); !out.People[0].Status[2].Seen || strings.Join(r.read, " ") != "S2 O1" {
+		t.Fatal("status yang sudah dihapus tidak dikirimi tanda dilihat", r.read)
 	}
 	for _, c := range r.chats() {
 		if c.ID == statusRoom {

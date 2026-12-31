@@ -61,6 +61,11 @@ module.exports = async (page, cek, out) => {
   const warna = i => page.$eval(pesan(i) + ' .wa-bub', e => getComputedStyle(e).backgroundColor);
   cek('sebutan nama berwarna', await page.$$eval(pesan(3) + ' .wa-at', l => l.map(e => e.textContent).join()) === '@Sari Dewi,@Anda');
   cek('anggota grup di bawah namanya', (await text('#roomSub')).startsWith('Raka Pratama, Sari Dewi'));
+  cek('pesan yang disematkan tampil di atas', !(await sembunyi('#pinBar')) && await text('#pinWho') === 'Raka Pratama' && (await text('#pinText')).startsWith('Jam 9 aja') && await page.$$eval('#pinBits i', l => l.length) === 2 && !!(await page.$(pesan(2) + ' .stuck')));
+  await klik('#pinBar'); await wait(150);
+  cek('ketuk sematan membuka pesannya', await page.$eval(pesan(2), e => { const r = e.getBoundingClientRect(); return e.classList.contains('here') && r.top > 90 && r.bottom < innerHeight; }) && await text('#pinWho') === 'Sari Dewi');
+  await foto('hp-chat-sematan');
+  await page.$eval('#msgs', e => { e.scrollTop = e.scrollHeight; }); await wait(1300);
   cek('pesan yang diteruskan ada tandanya', (await text(pesan(9) + ' .wa-bub')).startsWith('Diteruskan'));
   cek('warna kamu dan orang lain berbeda', await warna(2) !== await warna(4) && await warna(4) === await warna(6));
   cek('jam tidak menindih tulisan', await page.$$eval('#msgList .wa-meta.in', l => l.every(e => { const g = e.parentNode.querySelector('.wa-gap').getBoundingClientRect(), r = e.getBoundingClientRect(); return r.left >= g.left - 1 && r.width <= g.width + 3; })));
@@ -106,6 +111,12 @@ module.exports = async (page, cek, out) => {
   await sentuh(pesan(15), 0, 600); await wait(200);
   await page.$$eval('#sheetBox button', l => l.find(b => b.textContent === 'Beri bintang').click()); await wait(1200);
   cek('pesan bisa diberi bintang', !!(await page.$(pesan(15) + ' .wa-meta .starred')));
+  const pilih = nama => page.$$eval('#sheetBox button', (l, n) => l.find(b => b.textContent === n).click(), nama);
+  await sentuh(pesan(15), 0, 600); await wait(200); await pilih('Sematkan'); await wait(200); await foto('hp-chat-semat-lama');
+  await pilih('7 hari'); await wait(1300);
+  cek('pesan bisa disematkan', await page.evaluate(() => window.__calls.some(c => c.startsWith('chat pinMessage') && c.includes('"id":"M15","on":true,"secs":604800'))) && await page.$$eval('#pinBits i', l => l.length) === 3);
+  await sentuh(pesan(15), 0, 600); await wait(200); await pilih('Lepas sematan'); await wait(1300);
+  cek('sematan pesan bisa dilepas', await page.$$eval('#pinBits i', l => l.length) === 2);
   await sentuh(pesan(2), 80, 30); await wait(150);
   cek('geser untuk membalas', !(await sembunyi('#replyBar')) && await text('#replyWho') === 'Balas Raka Pratama');
   await page.type('#chatText', 'siap, aku ikut'); await wait(100);
@@ -149,6 +160,11 @@ module.exports = async (page, cek, out) => {
   cek('kembali ke daftar', await kembali() && await sembunyi('#roomBox') && !(await sembunyi('#chatList')));
 
   cek('grup tanpa pesan baru tetap terdaftar', (await text('#chatList')).includes('Belum ada pesan baruAlumni SMAKetuk untuk memuat pesan lama'));
+  await sentuh('#chatList .wa-row[data-id="628333@s.whatsapp.net"]', 0, 600); await wait(400); await foto('hp-chat-tahan');
+  cek('tahan chat di daftar membuka pilihannya', await text('#sheetBox') === 'Raka PratamaSematkan chatHapus dari favorit' && await sembunyi('#roomBox'));
+  await pilih('Sematkan chat'); await wait(1300);
+  cek('chat yang disematkan naik ke atas', (await isi()).startsWith('Raka Pratama,Kelas Mekatronika E1') || (await isi()).startsWith('Kelas Mekatronika E1,Raka Pratama'));
+  await sentuh('#chatList .wa-row[data-id="628333@s.whatsapp.net"]', 0, 600); await wait(300); await pilih('Lepas sematan chat'); await wait(1300);
   await klik('#chatList .wa-row[data-id="12099@g.us"]'); await wait(250);
   cek('pesan lama diminta sendiri saat dibuka', (await text('#moreMsgs')).startsWith('Mengambil pesan lama') && await ada('chat older {"chat":"12099@g.us"}'));
   await wait(1700);
@@ -160,6 +176,13 @@ module.exports = async (page, cek, out) => {
   await foto('hp-status');
   cek('tab status menggantikan daftar chat', !(await page.$('#chatList .wa-row')) && await text('#chatTitle') === 'Pembaruan');
   cek('status baru ditandai', await page.$$eval('#stories .wa-story.fresh', l => l.length) === 1);
+  cek('status yang dihapus diberi tanda merah', await page.$$eval('#stories .wa-story', l => l.map(e => [...e.querySelectorAll('.segs circle')].map(c => c.getAttribute('class')).join('+') + ' ' + (e.querySelector('.wa-del') || { textContent: '' }).textContent).join('|')) === 'fresh+fresh |seen+gone 1 dihapus');
+  await klik('#stories .wa-story:nth-child(2)'); await wait(300); await klik('.wa-side-tap.r'); await wait(300);
+  cek('status yang dihapus tetap bisa dibaca', (await text('#viewStage')).includes('Salah unggah') && (await text('#viewTime')).endsWith('Dihapus') && await page.$$eval('#viewBits i', l => l.map(e => e.className).join()) === 'on,on gone');
+  await foto('hp-status-dihapus');
+  await klik('#viewSave'); await wait(100);
+  cek('status tulisan bisa disalin', await ada('copy Salah unggah, maaf'));
+  await kembali(); await wait(200);
   await klik('#stories .wa-story'); await wait(300);
   cek('status tulisan terbuka', (await text('#viewStage')).includes('Akhirnya libur juga') && await ada('chat seen'));
   await foto('hp-status-tulisan');
@@ -167,7 +190,12 @@ module.exports = async (page, cek, out) => {
   await foto('hp-status-foto');
   cek('status memenuhi layar', await page.$eval('#viewStage', e => e.getBoundingClientRect().width === innerWidth && e.getBoundingClientRect().height === innerHeight));
   cek('foto status menunggu diketuk', !(await page.$('#viewStage > img:not(.blur)')));
-  await klik('#viewStage .wa-get'); await wait(400);
+  await klik('#viewSave'); await wait(30);
+  cek('sedang mengunduh ada tandanya', !!(await page.$('#viewSave .wa-spin')));
+  await wait(400);
+  cek('status langsung tersimpan ke Galeri', await page.evaluate(() => window.__calls.some(c => /^galeri Status Sari Dewi \d{4}-\d\d-\d\d \d\d\.\d\d\.\w+$/.test(c))));
+  await page.evaluate(() => window.__hapusStatus()); await wait(1300);
+  cek('status yang dihapus selagi dibuka langsung ditandai', !(await sembunyi('#viewer')) && (await text('#viewTime')).endsWith('Dihapus') && !!(await page.$('#viewStage > img:not(.blur)')));
   cek('foto status terunduh saat diketuk', !!(await page.$('#viewStage > img:not(.blur)')));
   await page.type('#viewText', 'keren'); await klik('#viewSend'); await wait(300);
   cek('status bisa dibalas', await page.evaluate(() => window.__calls.some(c => c.includes('"quoteIn":"status"'))));

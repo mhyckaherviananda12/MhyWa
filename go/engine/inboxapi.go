@@ -117,6 +117,7 @@ type chatArgs struct {
 	Name    string `json:"name"`
 	Mime    string `json:"mime"`
 	Limit   int    `json:"limit"`
+	Secs    int    `json:"secs"` // lamanya pesan disematkan
 	Version int64  `json:"version"`
 }
 
@@ -215,6 +216,10 @@ func chatDo(x *inbox, b *bridge, online bool, method string, a chatArgs) (any, e
 		return b.chatForward(ctx, a)
 	case "star":
 		return true, b.chatStar(a)
+	case "pin":
+		return true, b.chatPin(a)
+	case "pinMessage":
+		return true, b.chatPinMessage(ctx, a)
 	case "refill":
 		return b.refill(), nil
 	case "myQr":
@@ -239,7 +244,7 @@ func (x *inbox) list() (any, error) {
 	rows, err := x.db.Query(`SELECT c.jid,c.name,c.at,c.unread,c.pinned,c.archived,c.muted,c.parent,c.news,EXISTS(SELECT 1 FROM favs WHERE favs.chat=c.jid),
 		IFNULL(m.kind,''),IFNULL(SUBSTR(m.text,1,200),''),IFNULL(m.name,''),IFNULL(m.who,''),IFNULL(m.mine,0),IFNULL(m.state,0),IFNULL(m.del,0)
 		FROM chats c LEFT JOIN msgs m ON m.n=(SELECT n FROM msgs WHERE chat=c.jid ORDER BY at DESC, n DESC LIMIT 1)
-		WHERE c.jid<>? AND (c.at>0 OR c.name<>'' AND c.hidden=0 AND c.jid LIKE '%@g.us')
+		WHERE c.jid<>? AND (c.at>0 OR c.name<>'' AND c.hidden=0 AND (c.pinned=1 OR c.jid LIKE '%@g.us'))
 		ORDER BY c.pinned DESC, c.at DESC, c.name COLLATE NOCASE LIMIT 800`, statusRoom)
 	if err != nil {
 		return nil, err
@@ -348,7 +353,7 @@ func (x *inbox) messages(room string, limit int, known int64) (any, error) {
 		}
 		rows.Close()
 	}
-	return map[string]any{"version": version, "msgs": msgs, "more": more}, nil
+	return map[string]any{"version": version, "msgs": msgs, "more": more, "pins": x.pins(room)}, nil
 }
 
 type statusRow struct {
@@ -417,8 +422,11 @@ func (x *inbox) open(room, id string, b *bridge) {
 	x.mu.Lock()
 	if room == statusRoom {
 		var who string
-		if x.db.QueryRow(`SELECT sender FROM msgs WHERE chat=? AND id=? AND mine=0 AND seen=0`, room, id).Scan(&who) == nil {
-			unread[sender{who}] = []types.MessageID{id}
+		var del int
+		if x.db.QueryRow(`SELECT sender, del FROM msgs WHERE chat=? AND id=? AND mine=0 AND seen=0`, room, id).Scan(&who, &del) == nil {
+			if del == 0 { // yang sudah dihapus tidak perlu dikabari
+				unread[sender{who}] = []types.MessageID{id}
+			}
 			x.exec(`UPDATE msgs SET seen=1 WHERE chat=? AND id=?`, room, id)
 			x.changed(room)
 		}
@@ -980,7 +988,7 @@ func (x *inbox) rename(j types.JID, name string) {
 func (b *bridge) chatEvent(evt any, parse func(types.JID, *webMessage) (*events.Message, error)) {
 	x := b.view
 	set := func(j types.JID, column string, value int64) {
-		room := b.roomKey(types.MessageInfo{MessageSource: types.MessageSource{Chat: j}})
+		room := b.roomOf(j)
 		x.mu.Lock()
 		defer x.mu.Unlock()
 		if x.exec(`UPDATE chats SET `+column+`=? WHERE jid=?`, value, room) > 0 {
@@ -1008,7 +1016,7 @@ func (b *bridge) chatEvent(evt any, parse func(types.JID, *webMessage) (*events.
 	case *events.JoinedGroup:
 		x.rename(v.JID, v.Name)
 	case *events.Pin:
-		set(v.JID, "pinned", int64(flagInt(v.Action.GetPinned())))
+		b.pinRoom(v.JID, v.Action.GetPinned())
 	case *events.Archive:
 		set(v.JID, "archived", int64(flagInt(v.Action.GetArchived())))
 	case *events.Mute:
@@ -1084,7 +1092,9 @@ func (b *bridge) history(v *events.HistorySync, parse func(types.JID, *webMessag
 		}
 		// Pasangan LID dan nomornya mungkin belum sempat tersimpan saat riwayatnya datang.
 		pn, _ := types.ParseJID(c.GetPnJID())
+		room := b.roomKey(types.MessageInfo{MessageSource: types.MessageSource{Chat: j, SenderAlt: pn}})
 		for _, m := range msgs {
+			b.pinsOf(room, m.GetMessage())
 			if e, err := parse(j, m.GetMessage()); err == nil {
 				if j.Server == types.HiddenUserServer && pn.User != "" {
 					e.Info.SenderAlt, e.Info.RecipientAlt = pn, pn
@@ -1099,9 +1109,10 @@ func (b *bridge) history(v *events.HistorySync, parse func(types.JID, *webMessag
 		if j.Server == types.GroupServer {
 			x.rename(j, c.GetName())
 		}
-		room := b.roomKey(types.MessageInfo{MessageSource: types.MessageSource{Chat: j, SenderAlt: pn}})
+		// Riwayat sering datang tanpa tanda sematan, jadi yang sudah tercatat dari pengaturan tidak boleh ditimpa.
+		s := b.saved(j)
 		x.mu.Lock()
-		x.exec(`UPDATE chats SET unread=?, archived=?, pinned=?, expiry=? WHERE jid=?`, c.GetUnreadCount(), flagInt(c.GetArchived()), flagInt(c.GetPinned() > 0), c.GetEphemeralExpiration(), room)
+		x.exec(`UPDATE chats SET unread=?, archived=?, pinned=?, expiry=? WHERE jid=?`, c.GetUnreadCount(), flagInt(c.GetArchived() || s.Archived), flagInt(c.GetPinned() > 0 || s.Pinned), c.GetEphemeralExpiration(), room)
 		x.mu.Unlock()
 	}
 	for _, m := range v.Data.GetStatusV3Messages() {

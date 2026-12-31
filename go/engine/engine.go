@@ -129,6 +129,13 @@ func newClientLocked(ctx context.Context) error {
 		}
 		return pn
 	}
+	b.lidOf = func(pn types.JID) types.JID {
+		lid, err := cli.Store.LIDs.GetLIDForPN(context.Background(), pn.ToNonAD())
+		if err != nil {
+			return types.EmptyJID
+		}
+		return lid
+	}
 	b.line = lineOf(cli, x)
 	st.client, st.bridge = cli, b
 	cli.AddEventHandler(func(evt any) { onEvent(cli, b, evt) })
@@ -150,6 +157,17 @@ func lineOf(cli *whatsmeow.Client, x *inbox) *line {
 		settings: func(j types.JID) types.LocalChatSettings {
 			s, _ := cli.Store.ChatSettings.GetChatSettings(bg, j)
 			return s
+		},
+		saved: func() map[types.JID]types.LocalChatSettings { return savedSettings(dir) },
+		resync: func() error {
+			ctx, cancel := context.WithTimeout(bg, time.Minute)
+			defer cancel()
+			return cli.FetchAppState(ctx, appstate.WAPatchRegularLow, true, false)
+		},
+		pin: func(chat types.JID, on bool) error {
+			ctx, cancel := context.WithTimeout(bg, 30*time.Second)
+			defer cancel()
+			return cli.SendAppState(ctx, appstate.BuildPin(chat, on))
 		},
 		groups: func() ([]*types.GroupInfo, error) {
 			ctx, cancel := context.WithTimeout(bg, time.Minute)
