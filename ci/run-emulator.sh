@@ -25,10 +25,8 @@ mkdir -p "$ANDROID_AVD_HOME"
   emulator -version | head -2
 } >> "$LOG" 2>&1
 
-bash ci/selidik.sh > test-out/run.log 2>&1
-exit 0
-
-emulator -avd tab -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front none > test-out/emulator.log 2>&1 &
+# Penggambar swiftshader di emulator 37 mati sendiri saat WebView menggambar banyak lapisan, walau tanpa efek kaca. Yang swangle aman.
+emulator -avd tab -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front none > test-out/emulator.log 2>&1 &
 EMU_PID=$!
 
 {
@@ -49,6 +47,7 @@ EMU_PID=$!
   # Layanan Google Play memperbarui dirinya sesudah boot, dan Android ikut menutup aplikasi yang memakai WebView. Tidak dipakai di uji ini.
   adb shell pm disable-user --user 0 com.google.android.gms
   adb shell pm disable-user --user 0 com.android.vending
+  adb shell settings put global heads_up_notifications_enabled 0
   sleep 45
   adb shell input keyevent 82
 } >> "$LOG" 2>&1
