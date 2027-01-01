@@ -69,7 +69,7 @@ periksa "chat yang disematkan di paling atas" "document.querySelector('#chatList
 js "document.querySelector('#chatFilter [data-tab=status]').click(); 'ok'" >/dev/null; sleep 2
 periksa "status yang dihapus ditandai merah" "document.querySelector('#stories .segs circle').getAttribute('class') + ' ' + document.querySelector('#stories .wa-del').textContent" "^gone Dihapus$"
 layar 20b_status
-js "document.querySelector('#stories .wa-story').click(); 'ok'" >/dev/null; sleep 2
+js "document.querySelector('#stories > .wa-story').click(); 'ok'" >/dev/null; sleep 2
 layar 20c_status_dibuka
 js "document.querySelector('#viewSave').click(); 'ok'" >/dev/null; sleep 4
 adb shell "content query --uri content://media/external/images/media --projection _display_name:relative_path:is_pending" > "$OUT/galeri.txt" 2>&1
@@ -105,8 +105,10 @@ periksa "halaman Anda tampil" "document.querySelector('#chatTitle').textContent 
 layar 22_atur
 
 # 4a. Layar seukuran HP, chatnya bergeser masuk dan keluar di atas daftarnya
-adb shell wm size 1080x2340; adb shell wm density 420; sleep 6
+adb shell wm size 1080x2340; adb shell wm density 420; sleep 9
 ke_aplikasi
+tunggu_js "document.querySelectorAll('#chatList .wa-row').length > 0" 20 >/dev/null
+js "document.querySelector('#chatFilter [data-tab=set]').click(); 'ok'" >/dev/null; sleep 2
 layar 22b_hp_anda
 # Emulator ini mematikan animasi sistem, jadi dinyalakan lewat saklar di aplikasinya.
 periksa "animasi mengikuti HP" "String(Gerak.on())" "^false$"
@@ -140,8 +142,10 @@ js "document.querySelector('#chatMore').click(); 'ok'" >/dev/null; sleep 2
 layar 22d_hp_pilihan
 js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 periksa "pilihan tertutup lagi" "String(document.querySelector('#sheet').hidden)" "true"
-adb shell wm size reset; adb shell wm density reset; sleep 6
+adb shell wm size reset; adb shell wm density reset; sleep 9
 ke_aplikasi
+tunggu_js "document.querySelectorAll('#chatList .wa-row').length > 0" 20 >/dev/null
+periksa "kembali ke ukuran tablet tetap rapi" "String(innerWidth >= 760) + ' ' + (Math.abs(innerWidth * 100 / screen.width - 120) < 4) + ' ' + (Math.abs(innerHeight * screen.width / innerWidth - screen.height) < 3)" "^true true true$"
 
 # 4b. Rekaman suara dan kamera sungguhan di HP, hasilnya ditampung halaman
 for i in RECORD_AUDIO CAMERA READ_MEDIA_IMAGES READ_MEDIA_VIDEO; do adb shell pm grant $PKG android.permission.$i; done

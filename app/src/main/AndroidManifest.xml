@@ -33,9 +33,10 @@
         android:resizeableActivity="true"
         android:theme="@style/AppTheme">
 
+        <!-- Kepadatan layar sengaja tidak ditangani sendiri, karena WebView tidak menghitung ulang lebar halamannya. Halamannya dimuat ulang saja. -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
