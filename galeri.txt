@@ -1,0 +1,1 @@
+Row: 0 _display_name=Status Sari Contoh 2027-01-01 18.31.png, relative_path=Pictures/MhyWa/, is_pending=0

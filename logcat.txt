@@ -1,0 +1,138 @@
+01-01 18:54:31.237     0     0 I Command line: 8250.nr_uarts=1 clocksource=pit no_timer_check console=0 loop.max_part=7 ramoops.mem_address=0xff018000 ramoops.mem_size=0x10000 memmap=0x10000$0xff018000 printk.devkmsg=on bootconfig mac80211_hwsim.radios=0
+01-01 18:54:31.263     0     0 I         : Kernel command line: stack_depot_disable=on cgroup_disable=pressure 8250.nr_uarts=1 clocksource=pit no_timer_check console=0 loop.max_part=7 ramoops.mem_address=0xff018000 ramoops.mem_size=0x10000 memmap=0x10000$0xff018000 printk.devkmsg=on bootconfig mac80211_hwsim.radios=0
+01-01 18:54:31.781     0     0 I printk  : console [ttyS0] enabled
+01-01 18:54:32.171     0     0 I printk  : console [ramoops-1] enabled
+01-01 18:54:33.936     0     0 I init    : Loading module /lib/modules/virtio_console.ko with args ''
+01-01 18:54:33.942     0     0 I init    : Loaded kernel module /lib/modules/virtio_console.ko
+01-01 18:54:39.217     0     0 I init    : starting service 'console'...
+01-01 18:54:45.143   282   282 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+01-01 18:54:45.148   282   282 I AndroidRuntime: Using default boot image
+01-01 18:54:45.148   282   282 I AndroidRuntime: Leaving lock profiling enabled
+01-01 18:54:45.989     0     0 I init    : service 'console' requested start, but it is already running (flags: 148)
+01-01 18:54:50.996   482   547 D SystemServerTimingAsync: InitThreadPoolExec:Update app-ops uidState in case package app.mhywa changed
+01-01 18:54:50.996   482   547 D SystemServerInitThreadPool: Started executing Update app-ops uidState in case package app.mhywa changed
+01-01 18:54:50.996   482   547 D SystemServerInitThreadPool: Finished executing Update app-ops uidState in case package app.mhywa changed
+01-01 18:54:50.996   482   547 V SystemServerTimingAsync: InitThreadPoolExec:Update app-ops uidState in case package app.mhywa changed took to complete: 0ms
+01-01 18:54:51.505   700   700 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:54:51.566   482   482 V StorageManagerService: Package app.mhywa does not have legacy storage
+01-01 18:55:12.081   482   516 I ActivityManager: Start proc 2578:com.android.chrome/u0a125 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+01-01 18:55:12.675   482  2656 I BootReceiver: Copying /sys/fs/pstore/console-ramoops-0 to DropBox (SYSTEM_LAST_KMSG)
+01-01 18:55:13.237  2578  2667 E GoogleCertificates: 	at Or0.i(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:378)
+01-01 18:55:13.237  2578  2667 E GoogleCertificates: 	at TV0.a(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:19)
+01-01 18:55:13.237  2578  2667 E GoogleCertificates: 	at eX0.c(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:30)
+01-01 18:55:13.237  2578  2667 E GoogleCertificates: 	at JB0.g(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:29)
+01-01 18:55:13.237  2578  2667 E GoogleCertificates: 	at JB0.f(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:7)
+01-01 18:55:13.237  2578  2667 E GoogleCertificates: 	at mU0.a(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:3)
+01-01 18:55:13.237  2578  2667 E GoogleCertificates: 	at C2.b(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:5)
+01-01 18:55:13.237  2578  2667 E GoogleCertificates: 	at an.call(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:10)
+01-01 18:55:13.237  2578  2667 E GoogleCertificates: 	at bn.run(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:26)
+01-01 18:55:13.237  2578  2667 E GoogleCertificates: 	at hK2.run(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:5)
+01-01 18:55:13.237  2578  2667 E GoogleCertificates: 	at ki3.g(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:54)
+01-01 18:55:13.237  2578  2667 E GoogleCertificates: 	at ii3.run(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:3)
+01-01 18:55:13.237  2578  2667 E GoogleCertificates: 	at nQ.run(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:8)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at Or0.i(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:378)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at TV0.a(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:19)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at TV0.b(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:5)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at eX0.c(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:139)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at JB0.g(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:29)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at JB0.f(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:7)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at mU0.a(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:3)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at C2.b(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:5)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at an.call(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:10)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at bn.run(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:26)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at hK2.run(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:5)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at ki3.g(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:54)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at ii3.run(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:3)
+01-01 18:55:13.307  2578  2667 E GoogleCertificates: 	at nQ.run(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:8)
+01-01 18:56:26.087  2578  2625 E GoogleCertificates: 	at Or0.i(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:378)
+01-01 18:56:26.087  2578  2625 E GoogleCertificates: 	at TV0.a(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:19)
+01-01 18:56:26.087  2578  2625 E GoogleCertificates: 	at eX0.c(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:30)
+01-01 18:56:26.087  2578  2625 E GoogleCertificates: 	at JB0.g(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:29)
+01-01 18:56:26.087  2578  2625 E GoogleCertificates: 	at xN.E(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:41)
+01-01 18:56:26.087  2578  2625 E GoogleCertificates: 	at xN.d(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:30)
+01-01 18:56:26.087  2578  2625 E GoogleCertificates: 	at tc0.b(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:3)
+01-01 18:56:26.087  2578  2625 E GoogleCertificates: 	at w41.onTransact(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:498)
+01-01 18:56:26.088  2578  2625 E GoogleCertificates: 	at Or0.i(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:378)
+01-01 18:56:26.088  2578  2625 E GoogleCertificates: 	at TV0.a(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:19)
+01-01 18:56:26.088  2578  2625 E GoogleCertificates: 	at TV0.b(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:5)
+01-01 18:56:26.088  2578  2625 E GoogleCertificates: 	at eX0.c(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:139)
+01-01 18:56:26.088  2578  2625 E GoogleCertificates: 	at JB0.g(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:29)
+01-01 18:56:26.088  2578  2625 E GoogleCertificates: 	at xN.E(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:41)
+01-01 18:56:26.088  2578  2625 E GoogleCertificates: 	at xN.d(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:30)
+01-01 18:56:26.088  2578  2625 E GoogleCertificates: 	at tc0.b(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:3)
+01-01 18:56:26.088  2578  2625 E GoogleCertificates: 	at w41.onTransact(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:498)
+01-01 18:56:26.135  2578  2625 E GoogleCertificates: 	at Or0.i(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:378)
+01-01 18:56:26.135  2578  2625 E GoogleCertificates: 	at TV0.a(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:19)
+01-01 18:56:26.135  2578  2625 E GoogleCertificates: 	at eX0.c(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:30)
+01-01 18:56:26.135  2578  2625 E GoogleCertificates: 	at JB0.g(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:29)
+01-01 18:56:26.135  2578  2625 E GoogleCertificates: 	at xN.E(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:41)
+01-01 18:56:26.135  2578  2625 E GoogleCertificates: 	at xN.d(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:30)
+01-01 18:56:26.135  2578  2625 E GoogleCertificates: 	at tc0.b(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:3)
+01-01 18:56:26.135  2578  2625 E GoogleCertificates: 	at w41.onTransact(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:498)
+01-01 18:56:26.136  2578  2625 E GoogleCertificates: 	at Or0.i(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:378)
+01-01 18:56:26.136  2578  2625 E GoogleCertificates: 	at TV0.a(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:19)
+01-01 18:56:26.136  2578  2625 E GoogleCertificates: 	at TV0.b(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:5)
+01-01 18:56:26.136  2578  2625 E GoogleCertificates: 	at eX0.c(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:139)
+01-01 18:56:26.136  2578  2625 E GoogleCertificates: 	at JB0.g(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:29)
+01-01 18:56:26.136  2578  2625 E GoogleCertificates: 	at xN.E(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:41)
+01-01 18:56:26.136  2578  2625 E GoogleCertificates: 	at xN.d(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:30)
+01-01 18:56:26.136  2578  2625 E GoogleCertificates: 	at tc0.b(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:3)
+01-01 18:56:26.136  2578  2625 E GoogleCertificates: 	at w41.onTransact(chromium-TrichromeChromeGoogle6432.aab-stable-541412337:498)
+01-01 18:56:28.827   482  1792 I AppsFilter: interaction: PackageSetting{18e285a app.mhywa/10174} -> PackageSetting{96eca8b com.google.android.settings.intelligence/10108} BLOCKED
+01-01 18:56:29.589   482   516 I ActivityManager: Start proc 3860:app.mhywa/u0a174 for broadcast {app.mhywa/app.mhywa.Wake}
+01-01 18:56:29.604  3860  3860 I app.mhywa: Late-enabling -Xcheck:jni
+01-01 18:56:29.684  3860  3860 I app.mhywa: Using CollectorTypeCC GC.
+01-01 18:56:29.685  3860  3860 W app.mhywa: Unexpected CPU variant for x86: x86_64.
+01-01 18:56:29.685  3860  3860 W app.mhywa: Known variants: atom, sandybridge, silvermont, kabylake, default
+01-01 18:56:29.808  3860  3860 W ziparchive: Unable to open '/data/app/~~JgjkZ0fK8Q3xLTG8b74ZCg==/app.mhywa-XnUYyx66K1A-YrG2UKkaUg==/base.dm': No such file or directory
+01-01 18:56:29.808  3860  3860 W ziparchive: Unable to open '/data/app/~~JgjkZ0fK8Q3xLTG8b74ZCg==/app.mhywa-XnUYyx66K1A-YrG2UKkaUg==/base.dm': No such file or directory
+01-01 18:56:29.815  3860  3860 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~JgjkZ0fK8Q3xLTG8b74ZCg==/app.mhywa-XnUYyx66K1A-YrG2UKkaUg==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~JgjkZ0fK8Q3xLTG8b74ZCg==/app.mhywa-XnUYyx66K1A-YrG2UKkaUg==/lib/x86_64:/data/app/~~JgjkZ0fK8Q3xLTG8b74ZCg==/app.mhywa-XnUYyx66K1A-YrG2UKkaUg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.mhywa
+01-01 18:56:29.831  3860  3860 V GraphicsEnvironment: ANGLE Developer option for 'app.mhywa' set to: 'default'
+01-01 18:56:29.832  3860  3860 V GraphicsEnvironment: ANGLE GameManagerService for app.mhywa: false
+01-01 18:56:30.065   482  1700 I ActivityManager: Background started FGS: Allowed [callingPackage: app.mhywa; callingUid: 10174; uidState: RCVR; intent: Intent { cmp=app.mhywa/.LinkService }; code:SYSTEM_ALLOW_LISTED; tempAllowListReason:<,reasonCode:SYSTEM_ALLOW_LISTED,duration:9223372036854775807,callingUid:-1>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null]
+01-01 18:56:30.073   482   502 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service app.mhywa/.LinkService
+01-01 18:56:41.059   482  1603 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.mhywa/.MainActivity} from uid 2000
+01-01 18:56:41.334  3860  3860 W app.mhywa: Entry not found
+01-01 18:56:41.402  3860  3860 W app.mhywa: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+01-01 18:56:41.407  3860  3860 W app.mhywa: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+01-01 18:56:41.408  3860  3860 W app.mhywa: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+01-01 18:56:41.408  3860  3860 W app.mhywa: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+01-01 18:56:41.408  3860  3860 W app.mhywa: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+01-01 18:56:41.507  3860  4058 I cr_VariationsUtils: Failed reading seed file "/data/user/0/app.mhywa/app_webview/variations_seed_new"
+01-01 18:56:41.724   482   516 I ActivityManager: Start proc 4060:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {app.mhywa/org.chromium.content.app.SandboxedProcessService0:0}
+01-01 18:56:41.904  4060  4060 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+01-01 18:56:42.028   482  1754 D CoreBackPreview: Window{8d3617d u0 Splash Screen app.mhywa}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@64e44c3, mPriority=0}
+01-01 18:56:42.323   482   516 I ActivityManager: Start proc 4090:com.google.android.webview:webview_service/u0a124 for service {com.google.android.webview/org.chromium.android_webview.services.ComponentsProviderService}
+01-01 18:56:42.429   482  1603 D ConnectivityService: requestNetwork for uid/pid:10174/3860 activeRequest: null callbackRequest: 112 [NetworkRequest [ REQUEST id=113, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: app.mhywa UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+01-01 18:56:42.473   482  1787 I AppsFilter: interaction: PackageSetting{18e285a app.mhywa/10174} -> PackageSetting{be56982 com.google.android.as/10117} BLOCKED
+01-01 18:56:42.505   482   611 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=113, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: app.mhywa UnderlyingNetworks: Null] ]
+01-01 18:56:42.505   482   611 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=113, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: app.mhywa UnderlyingNetworks: Null] ]
+01-01 18:56:42.505   482   611 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=113, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: app.mhywa UnderlyingNetworks: Null] ]
+01-01 18:56:42.505   482   611 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=113, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: app.mhywa UnderlyingNetworks: Null] ]
+01-01 18:56:42.553  3860  4082 W app.mhywa: Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (unsupported, reflection, allowed)
+01-01 18:56:43.245   482   501 D CoreBackPreview: Window{f068fb u0 app.mhywa/app.mhywa.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a742371, mPriority=0}
+01-01 18:56:45.664   482   504 W ziparchive: Unable to open '/data/app/~~JgjkZ0fK8Q3xLTG8b74ZCg==/app.mhywa-XnUYyx66K1A-YrG2UKkaUg==/base.dm': No such file or directory
+01-01 18:56:45.677   482   504 I ActivityTaskManager: Displayed app.mhywa/.MainActivity: +4s607ms
+01-01 18:56:45.686   482  1790 D CoreBackPreview: Window{8d3617d u0 Splash Screen app.mhywa EXITING}: Setting back callback null
+01-01 18:56:45.688   482  1642 W InputManager-JNI: Input channel object '8d3617d Splash Screen app.mhywa (client)' was disposed without first being removed with the input manager!
+01-01 18:56:46.383  1227  1227 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=app.mhywa fieldId=-1 fieldName=null extras=null}, false)
+01-01 18:56:49.426  4183  4183 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 18:56:49.432  4183  4183 I AndroidRuntime: Using default boot image
+01-01 18:56:49.432  4183  4183 I AndroidRuntime: Leaving lock profiling enabled
+01-01 18:56:49.579  4183  4183 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 18:56:50.838  4183  4183 D AndroidRuntime: Shutting down VM
+01-01 18:56:58.575  4269  4269 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 18:56:58.585  4269  4269 I AndroidRuntime: Using default boot image
+01-01 18:56:58.585  4269  4269 I AndroidRuntime: Leaving lock profiling enabled
+01-01 18:56:58.707  4269  4269 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 18:56:59.733  4269  4269 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@caa3; boundsInParent: Rect(0, 0 - 2057, 7); boundsInScreen: Rect(0, 0 - 2561, 8); packageName: app.mhywa; className: android.widget.TextView; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: camSee; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+01-01 18:56:59.737  4269  4269 D AndroidRuntime: Shutting down VM
+01-01 18:57:01.349  1227  1227 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=app.mhywa fieldId=-1 fieldName=null extras=null}, true)
+01-01 18:57:01.732   482  1603 I WindowManager: finishDrawing of orientation change: Window{f068fb u0 app.mhywa/app.mhywa.MainActivity} 483ms
+01-01 18:57:01.892   482   508 I WindowManager: Screen frozen for +1s245ms due to Window{f068fb u0 app.mhywa/app.mhywa.MainActivity}
+01-01 18:57:04.656  1227  1227 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=app.mhywa fieldId=-1 fieldName=null extras=null}, true)
+01-01 18:57:05.160   482  1795 I WindowManager: finishDrawing of orientation change: Window{f068fb u0 app.mhywa/app.mhywa.MainActivity} 769ms
+01-01 18:57:05.182   482   508 I WindowManager: Screen frozen for +1s15ms due to Window{f068fb u0 app.mhywa/app.mhywa.MainActivity}
+01-01 18:57:09.100   482  1813 D CoreBackPreview: Window{f068fb u0 app.mhywa/app.mhywa.MainActivity}: Setting back callback null
+01-01 18:57:09.500   482  1813 W InputManager-JNI: Input channel object 'f068fb app.mhywa/app.mhywa.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 18:57:09.549   482  1596 I ActivityManager: Killing 4060:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a174i0 (adj 0): isolated not needed

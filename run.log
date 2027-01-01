@@ -1,0 +1,86 @@
+Perangkat: sdk_gphone64_x86_64, Android 13
+WebView:   Current WebView package (name, version): (com.google.android.webview, 109.0.5414.123)
+Physical size: 2560x1800
+Performing Streamed Install
+Success
+LULUS  pasang APK
+Starting: Intent { cmp=app.mhywa/.MainActivity }
+LULUS  WebView dapat diperiksa
+LULUS  halaman termuat (complete)
+LULUS  jembatan Android ada (true)
+LULUS  tidak ada kesalahan JS saat mulai ([])
+LULUS  halaman penautan tampil (true)
+LULUS  QR dari WhatsApp tampil sendiri (640)
+LULUS  layanan latar depan aktif
+LULUS  tidak ada notifikasi
+LULUS  pindah ke kode menutup QR (true)
+LULUS  QR bisa dibuka lagi (show)
+LULUS  menyala sendiri setelah dimatikan paksa
+LULUS  berhenti sendiri kalau belum ditautkan
+8000
+LULUS  langsung ke daftar chat (3 2 Sambungannya sedang dimatik)
+LULUS  foto profil tampil (true)
+LULUS  isi halaman sampai belakang jam (true true true true 24,0,60,0)
+LULUS  jam dan baterai tetap tampil
+LULUS  foto sendiri tampil di tab Anda (true)
+LULUS  ukuran tampilan mengecil (83)
+LULUS  chat yang disematkan di paling atas (628222@s.whatsapp.net true)
+LULUS  status yang dihapus ditandai merah (gone Dihapus)
+LULUS  status tersimpan ke Galeri
+LULUS  isi chat dari mesin (82)
+LULUS  media yang sudah diunduh tampil (true)
+LULUS  panel stiker berisi stiker yang tersimpan (512 true)
+LULUS  pesan yang disematkan tampil di atas chat (true Ada yang paham relay?)
+LULUS  gelombang suara digambar (true)
+LULUS  pesan suara diputar (0.03)
+LULUS  potongan media dilayani (206 6 bytes 4-9)
+LULUS  sesi WhatsApp tidak bisa dibaca halaman (404 404 404 404)
+LULUS  mati tidak bisa mengirim, tulisannya tetap ada (halo)
+LULUS  tombol kembali menutup obrolan dulu (true)
+LULUS  halaman Anda tampil (Anda Sambungan dimatikan 121 KB)
+LULUS  animasi mengikuti HP (false)
+LULUS  ukuran HP memakai satu panel (true none)
+LULUS  lembar Obrolan baru berisi kontak (true Grup baruKomunitas baruKumpulkan grup berdasarkan topikSering dihubungiKelas ContohSSari Contoh)
+LULUS  komunitas dikelompokkan seperti di WhatsApp (PLK CONTOHLihat semua true 3 Grup baru "Desain" ditambahkan)
+LULUS  chat bergeser masuk (true true 0 hidden wa in-room gerak 0,496,84,0 bingkai 0,126,284,362,503,1022,1170,2170,2208)
+LULUS  papan ketik tidak menutupi kolom ketik (true true chatText true)
+LULUS  papan ketik tertutup, layarnya penuh lagi (true false)
+LULUS  chat bergeser keluar (true true true visible wa gerak 0,94,0 bingkai 0,23,167,292,680,1429,1557,1596,1644)
+LULUS  pilihan tertutup lagi (true)
+INFO  sesudah ganti layar 1.5 0.83 2057 2057
+INFO  sesudah dibuka ulang 1.5 0.83 2057 2057
+LULUS  kembali ke ukuran tablet tetap rapi (true true true)
+LULUS  tombol kamera di pojok kanan atas terlihat (255)
+LULUS  layar kamera hitam selama menunggu (paling terang 0)
+LULUS  kamera jalan di dalam aplikasi (1392x1856 true)
+INFO  lensa utama {"back":{"n":0,"id":"1","w":1856,"h":1392}}, daftar tanpa nama
+LULUS  kamera memakai lensa utama belakang (true camera2 0, facing back)
+LULUS  deretan foto terbaru tampil (true)
+INFO  asal foto pratinjau, tidak lebih besar, lensa paling besar 1856x1392, hasil 1392x1044
+LULUS  hasil jepretan dilihat dulu (true true)
+LULUS  foto dari deretan bisa dipakai (true true)
+LULUS  kamera dilepas saat ditutup (true null)
+LULUS  kamera dan mikrofon bisa dipakai bersamaan (jalan 1 1 live)
+LULUS  mode video menampilkan kamera (true true true)
+INFO  perekam MP4 di WebView ini tidak ada
+LULUS  foto ukuran 3:4 (true 1392x1044 pratinjau, tidak lebih besar)
+LULUS  foto ukuran 9:16 (true 1392x783 pratinjau, tidak lebih besar)
+LULUS  foto ukuran 1:1 (true 1392x1392 pratinjau, tidak lebih besar)
+LULUS  foto ukuran Full (true 1392x864 pratinjau, tidak lebih besar)
+LULUS  panel lampiran berisi foto dari HP (7 true true true)
+LULUS  album HP terbaca (Terbaru3MhyWa1Camera1Pictures1)
+LULUS  pratinjau memuat foto dan video dari HP (2 dipilih true true 320)
+LULUS  foto dan video galeri siap dikirim (image/jpeg true;video/mp4 true;)
+LULUS  lokasi HP terbaca (-7.771 110.377 Akurat sampai 10 meterKirim lokasi saat iniLihat di peta)
+LULUS  polling dan acara tampil dari mesin (Senin2,Selasa0 Jan1Uji alatSelasa, 1 Januari 2030, 02.00 sampai 04.00Bengkel MekatronikaBawa multimeter)
+LULUS  video dari halaman dirapikan (video/mp4 320 true true)
+LULUS  rekaman suara jalan (mulai;selesai panjang;)
+TAP ^(Done|OK|Selesai)$ OK
+LULUS  foto dari kamera siap dikirim (image/jpeg true)
+LULUS  dinyalakan tanpa tautan kembali ke QR (true false true)
+LULUS  menyala sendiri setelah HP dinyalakan ulang
+LULUS  mesin mati (false)
+LULUS  layanan berhenti
+LULUS  tidak ada kesalahan JS sampai akhir ([])
+LULUS  tidak ada crash
+RINGKASAN lulus=72 gagal=0
