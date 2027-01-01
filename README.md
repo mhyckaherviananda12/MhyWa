@@ -11,7 +11,7 @@ Yang bisa dilakukan
 - Mengirim foto, video, dan berkas sampai 64 MB, serta pesan suara sampai lima menit
 - Memilih foto dan video dari galeri di dalam aplikasi, lengkap dengan album, pilih banyak, pratinjau, keterangan, dan kualitas HD
 - Mengirim lokasi, kontak, polling, dan acara dari panel di tombol plus, serta memilih jawaban polling
-- Mengambil foto dan video dengan kamera di dalam aplikasi, lengkap dengan kilat, mode malam, perbesaran, filter, dan deretan foto terbaru
+- Mengambil foto dan video dengan kamera di dalam aplikasi, lengkap dengan kilat, mode malam, perbesaran, filter, dan deretan foto terbaru. Fotonya diambil penuh dari sensor kalau HP-nya mendukung
 - Mengirim stiker dan GIF dari panel stiker, termasuk stiker bersuara, favorit dari HP utama, dan stiker buatan sendiri dari foto
 - Melihat dan membalas status, mengunduhnya, serta membuat status tulisan, foto, dan video
 - Melihat catatan panggilan. Menelepon dan menjawabnya tetap dari HP utama, karena perangkat tertaut tidak bisa menelepon

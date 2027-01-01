@@ -10,6 +10,7 @@
   var LOOKS = [['Asli', ''], ['Hangat', 'sepia(.34) saturate(1.3)'], ['Dingin', 'hue-rotate(-14deg) saturate(1.1) brightness(1.04)'], ['Cerah', 'brightness(1.12) contrast(1.07) saturate(1.32)'], ['Pudar', 'contrast(.86) brightness(1.1) saturate(.76)'], ['Mono', 'grayscale(1) contrast(1.14)']];
   var MP4 = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'].filter(function (t) { return window.MediaRecorder && window.MediaRecorder.isTypeSupported(t); })[0];
   var LONGEST = 90; // detik
+  var api = { open: open, back: back, on: function () { return on; }, how: '' }; // how berisi asal foto terakhir
 
   /* ---------- Membuka dan menutup ---------- */
 
@@ -50,8 +51,16 @@
     turn++;
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     stream = track = null;
-    want = {};
+    want = {}; full = null;
     live.srcObject = null;
+    live.classList.remove('siap');
+    see.hidden = true;
+  }
+  // Layarnya hitam dulu, lalu gambarnya muncul pelan begitu kameranya benar-benar mengirim gambar.
+  function reveal(my) {
+    var go = function () { if (my === turn && on) live.classList.add('siap'); };
+    if (live.requestVideoFrameCallback) live.requestVideoFrameCallback(go); else live.addEventListener('playing', go, { once: true });
+    setTimeout(function () { if (live.readyState > 1) go(); }, 1500);
   }
   function start() {
     stop();
@@ -66,6 +75,8 @@
       caps = track.getCapabilities ? track.getCapabilities() : {};
       live.srcObject = s;
       live.play().catch(function () { /* diputar sendiri saat siap */ });
+      reveal(my);
+      if (!movie) learn(track);
       setZoom(keepZoom ? zoom : 1);
       keepZoom = false;
       ev = 0; evTop = caps.exposureCompensation ? Math.min(2, Math.floor(caps.exposureCompensation.max)) : 0;
@@ -124,7 +135,7 @@
   }
   function paint() {
     var want = on && !movie && !shot && (night || look > 0);
-    see.hidden = !want;
+    if (!want) see.hidden = true;
     if (want && !painting) { painting = true; seen = -1; count = 0; requestAnimationFrame(step); }
   }
   function step() {
@@ -132,7 +143,8 @@
     requestAnimationFrame(step);
     if (!stream || live.readyState < 2 || !live.videoWidth || live.currentTime === seen || catching) return;
     seen = live.currentTime;
-    var k = Math.min(1, 960 / Math.max(live.videoWidth, live.videoHeight)), w = Math.round(live.videoWidth * k), h = Math.round(live.videoHeight * k), x = see.getContext('2d');
+    var k = Math.min(1, (night ? 960 : 1600) / Math.max(live.videoWidth, live.videoHeight)), w = Math.round(live.videoWidth * k), h = Math.round(live.videoHeight * k), x = see.getContext('2d');
+    see.hidden = false;
     if (see.width !== w || see.height !== h) { see.width = mix.width = w; see.height = mix.height = h; count = 0; }
     if (!night) { x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.drawImage(live, 0, 0, w, h); return; }
     var m = mix.getContext('2d');
@@ -247,6 +259,51 @@
     x.drawImage(live, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, c.width, c.height);
     return c;
   }
+  // Pratinjaunya siaran video yang cuma sekitar dua megapiksel. Foto biasa diambil penuh dari sensornya, lalu dipotong
+  // persis seperti yang terlihat di pratinjau. Kalau HP-nya tidak sanggup, gambar pratinjau yang dipakai.
+  var full = null;
+  function learn(t) { // ukuran foto terbesar lensa ini
+    if (!window.ImageCapture) return;
+    var eye;
+    try { eye = new window.ImageCapture(t); } catch (e) { return; }
+    eye.getPhotoCapabilities().then(function (c) {
+      var w = c.imageWidth && c.imageWidth.max, h = c.imageHeight && c.imageHeight.max;
+      if (t !== track || !w || !h) return;
+      var k = Math.min(1, Math.sqrt(12.6e6 / (w * h)));
+      full = { eye: eye, size: { imageWidth: Math.round(w * k), imageHeight: Math.round(h * k) } };
+    }).catch(function () { /* cukup dari pratinjaunya */ });
+  }
+  function still(lit) {
+    var spare = frame(2048), vw = live.videoWidth, vh = live.videoHeight, before = glow(live), url = '';
+    function plain(why) { api.how = 'pratinjau, ' + why; return spare; }
+    if (!full) return Promise.resolve(plain('tidak ada'));
+    var box = live.clientWidth / live.clientHeight;
+    return Promise.race([full.eye.takePhoto(full.size), pause(6000)]).then(function (b) {
+      if (!b) return plain('terlalu lama');
+      var img = new Image();
+      url = URL.createObjectURL(b);
+      img.src = url;
+      return img.decode().then(function () {
+        var pw = img.naturalWidth, ph = img.naturalHeight;
+        if ((pw > ph) !== (vw > vh)) return plain('arahnya beda');
+        if (pw * ph < vw * vh * 1.2) return plain('tidak lebih besar');
+        var gap = glow(img) - before; // kilat boleh membuatnya lebih terang, tapi tidak lebih gelap
+        if (gap < -.22 || !lit && gap > .22) return plain('terangnya beda');
+        var cw = pw, ch = ph;
+        if (pw / ph > vw / vh) cw = ph * vw / vh; else ch = pw * vh / vw;
+        if (cw / ch > box) cw = ch * box; else ch = cw / box;
+        cw /= near; ch /= near;
+        var k = Math.min(1, 3200 / Math.max(cw, ch)), c = document.createElement('canvas'), x = c.getContext('2d');
+        c.width = Math.round(cw * k); c.height = Math.round(ch * k);
+        x.imageSmoothingQuality = 'high';
+        x.filter = LOOKS[look][1] || 'none';
+        x.drawImage(img, (pw - cw) / 2, (ph - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+        api.how = 'penuh ' + pw + 'x' + ph;
+        c.sharp = true;
+        return c;
+      });
+    }).catch(function () { return plain('gagal'); }).then(function (c) { if (url) URL.revokeObjectURL(url); return c; });
+  }
   function isDark() {
     return glow(live) < .22;
   }
@@ -254,16 +311,18 @@
     if (busy || !track || !live.videoWidth) return;
     busy = true;
     window.Native.vibrate(12);
+    $('camSnap').classList.add('jepret');
+    function free() { busy = false; $('camSnap').classList.remove('jepret'); }
     var lit = flash === 2 || flash === 1 && !night && isDark(), white = $('camWhite');
     var ready = !lit ? Promise.resolve() : front ? (white.hidden = false, pause(260)) : torch(true).then(function () { return pause(420); });
-    ready.then(function () { return night ? nightShot() : frame(2048); }).then(function (c) {
-      if (!on) { busy = false; return; }
+    ready.then(function () { return night ? nightShot() : still(lit); }).then(function (c) {
+      if (!on) return free();
       live.pause();
       if (lit && !front) torch(false);
       white.hidden = false;
       Gerak.play(white, [{ opacity: .9 }, { opacity: 0 }], 240, { done: function () { white.hidden = true; } });
-      c.toBlob(function (b) { busy = false; if (on && b) show({ blob: b, mime: 'image/jpeg', w: c.width, h: c.height }); }, 'image/jpeg', .9);
-    }).catch(function () { busy = false; K.toast('Fotonya gagal diambil'); });
+      c.toBlob(function (b) { free(); if (on && b) show({ blob: b, mime: 'image/jpeg', w: c.width, h: c.height, sharp: c.sharp }); }, 'image/jpeg', .9);
+    }).catch(function () { free(); K.toast('Fotonya gagal diambil'); });
   }
 
   /* ---------- Video ---------- */
@@ -275,7 +334,7 @@
       return A.takeVideo();
     }
     if (!stream || !live.videoWidth) return;
-    var parts = [], r = new window.MediaRecorder(stream, { mimeType: MP4, videoBitsPerSecond: 2600000, audioBitsPerSecond: 96000 }), since = Date.now();
+    var parts = [], r = new window.MediaRecorder(stream, { mimeType: MP4, videoBitsPerSecond: 4000000, audioBitsPerSecond: 96000 }), since = Date.now();
     rec = { r: r, keep: true, timer: setInterval(function () {
       var s = (Date.now() - since) / 1000;
       $('camTime').textContent = K.span(s);
@@ -321,6 +380,7 @@
     if (s.movie) { v.controls = true; v.playsInline = true; v.loop = true; v.autoplay = true; } else v.alt = 'Foto yang akan dikirim';
     v.src = s.url;
     box.appendChild(v);
+    $('camHd').hidden = !s.sharp;
     $('camText').value = '';
     $('camSend').disabled = false;
     $('camTo').textContent = goal === 'status' ? 'Status saya' : goal === 'room' && K.room() ? K.room().name : 'Pilih chat';
@@ -388,7 +448,7 @@
   $('camPull').onclick = $('camPick').onclick;
   $('camPull').addEventListener('touchstart', function (e) { pull = e.touches[0].clientY; }, { passive: true });
   $('camPull').addEventListener('touchend', function (e) { if (pull - e.changedTouches[0].clientY > 30) $('camPick').click(); }, { passive: true });
-  $('camFlip').onclick = function () { if (rec) return; front = !front; zoom = near = 1; Gerak.play(live, [{ opacity: 0 }, { opacity: 1 }], 320); start(); };
+  $('camFlip').onclick = function () { if (rec) return; front = !front; zoom = near = 1; start(); };
   $('camZoom').onclick = function () { setZoom(zoom < 1.9 ? 2 : zoom < 2.9 ? 3 : zoom < 4.9 ? 5 : 1); };
   $('camSnap').onclick = function () { if (movie) film(); else snap(); };
   function mode(v) { if (rec || movie === v) return; movie = v; $('camLooks').hidden = true; draw(); if (MP4) start(); }
@@ -415,5 +475,5 @@
     if (document.hidden) { endMovie(true); stop(); } else start();
   });
 
-  window.Kamera = { open: open, back: back, on: function () { return on; } };
+  window.Kamera = api;
 })();

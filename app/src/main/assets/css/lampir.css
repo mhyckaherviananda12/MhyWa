@@ -73,6 +73,7 @@
 .wa-lihat > .wa-bar { justify-content: space-between; }
 .wa-lihat .wa-ic:not(.go) { background: rgba(50, 52, 52, .74); }
 .lihat-hd { padding: 0 15px; border-radius: 23px; background: rgba(50, 52, 52, .74); color: #D4D6D6; font-size: 15px; font-weight: 700; letter-spacing: .03em; }
+span.lihat-hd { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; font-size: 13px; }
 .lihat-hd.on { background: #fff; color: #0B0B0B; }
 .wa-lihat footer { flex: none; width: 100%; max-width: 640px; margin: 0 auto; padding: 10px 14px calc(14px + var(--bawah, 0px)); }
 .wa-lihat .wa-box { background: #2A2C2C; }

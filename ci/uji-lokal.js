@@ -126,7 +126,20 @@ const kamera = () => {
   };
   window.__kamera = [];
   const ambil = o => { window.__calls.push('kamera ' + JSON.stringify(o.video.facingMode) + ' suara ' + !!o.audio); if (window.__tolak) return Promise.reject(new DOMException('ditolak', 'NotAllowedError')); window.__ev = 0; gambar(); const s = c.captureStream(20), lensa = s.getVideoTracks()[0]; lensa.getCapabilities = () => ({ exposureCompensation: { min: -2, max: 2, step: .1 } }); lensa.applyConstraints = v => { const e = v.advanced[0].exposureCompensation; if (e !== undefined) { window.__ev = e; window.__calls.push('cahaya ' + e); } return Promise.resolve(); }; const i = setInterval(() => { gambar(); if (s.getTracks()[0].readyState === 'ended') clearInterval(i); }, 50); window.__kamera.push(s); return Promise.resolve(s); };
-  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: ambil } });
+  // __lambat menahan kameranya, supaya layar sebelum gambarnya siap bisa dilihat.
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: o => window.__lambat ? new Promise(r => setTimeout(r, window.__lambat)).then(() => ambil(o)) : ambil(o) } });
+  // Foto penuh dari sensor 4 banding 3, jadi atas dan bawahnya lebih lebar dari siarannya. Tepinya merah supaya ketahuan kalau salah potong.
+  window.ImageCapture = class {
+    getPhotoCapabilities() { return Promise.resolve({ imageWidth: { min: 320, max: 4000, step: 1 }, imageHeight: { min: 240, max: 3000, step: 1 } }); }
+    takePhoto(s) {
+      window.__calls.push('jepret ' + s.imageWidth + 'x' + s.imageHeight);
+      if (window.__jepret === 'gagal') return Promise.reject(new DOMException('gagal', 'UnknownError'));
+      const p = document.createElement('canvas'), y = p.getContext('2d'); p.width = window.__jepret === 'miring' ? 3000 : 4000; p.height = window.__jepret === 'miring' ? 4000 : 3000;
+      y.fillStyle = '#F00'; y.fillRect(0, 0, 4000, 4000); y.drawImage(c, 0, 375, 4000, 2250);
+      if (window.__jepret === 'hitam') { y.fillStyle = '#000'; y.fillRect(0, 0, 4000, 4000); }
+      return new Promise(r => p.toBlob(r, 'image/jpeg', .9));
+    }
+  };
 };
 const mock = () => {
   const s = { running: false, paired: false, connected: false, number: '', problem: '', logs: [], qr: '', qrState: '' };

@@ -154,12 +154,23 @@ periksa "kembali ke ukuran tablet tetap rapi" "String(innerWidth >= 760) + ' ' +
 # 4b. Rekaman suara dan kamera sungguhan di HP, hasilnya ditampung halaman
 for i in RECORD_AUDIO CAMERA READ_MEDIA_IMAGES READ_MEDIA_VIDEO; do adb shell pm grant $PKG android.permission.$i; done
 # Kamera di dalam aplikasi. Sambungannya sedang mati, jadi pura pura tersambung supaya kameranya mau dibuka.
-js "ChatView.kit.online = function(){ return true; }; Kamera.open('pick'); 'ok'" >/dev/null
+# Dulu muncul gambar tombol putar abu-abu sebelum kameranya siap. Kameranya ditahan sebentar, lalu titik tengah layarnya dilihat.
+js "ChatView.kit.online = function(){ return true; }; var m=navigator.mediaDevices, asli=m.getUserMedia.bind(m); m.getUserMedia=function(o){ return new Promise(function(r){ setTimeout(r, 9000); }).then(function(){ m.getUserMedia=asli; return asli(o); }); }; Kamera.open('pick'); 'ok'" >/dev/null; sleep 4
+layar 23_kamera_menunggu
+TENGAH=$(adb exec-out screencap | python3 -c "
+import sys, struct
+d = sys.stdin.buffer.read(); w, h = struct.unpack('<II', d[:8]); n = (len(d) - w * h * 4)
+t = [d[n + (y * w + x) * 4 + k] for y in range(h * 3 // 10, h * 6 // 10, 20) for x in range(w * 3 // 10, w * 7 // 10, 20) for k in range(3)]
+print(max(t))")
+[ "${TENGAH:-255}" -lt 12 ] && lulus "layar kamera hitam selama menunggu (paling terang $TENGAH)" || gagal "layar kamera hitam selama menunggu (paling terang $TENGAH)"
 tunggu_js "document.querySelector('#camLive').videoWidth > 0" 25 >/dev/null; sleep 3
 periksa "kamera jalan di dalam aplikasi" "document.querySelector('#camLive').videoWidth + 'x' + document.querySelector('#camLive').videoHeight + ' ' + document.querySelector('#camNote').hidden" "^[1-9][0-9]+x[1-9][0-9]+ true$"
 periksa "deretan foto terbaru tampil" "String((document.querySelector('#camStrip img')||{}).naturalWidth > 1)" "^true$"
 layar 23a_kamera_halaman
-js "document.querySelector('#camSnap').click(); 'ok'" >/dev/null; sleep 4
+js "window.__kap=''; try { new ImageCapture(document.querySelector('#camLive').srcObject.getVideoTracks()[0]).getPhotoCapabilities().then(function(c){ window.__kap=c.imageWidth.max+'x'+c.imageHeight.max; }, function(e){ window.__kap=String(e); }); } catch (e) { window.__kap=String(e); } 'ok'" >/dev/null; sleep 2
+js "document.querySelector('#camSnap').click(); 'ok'" >/dev/null
+tunggu_js "!document.querySelector('#camShot').hidden" 25 >/dev/null; sleep 2
+catat "INFO  asal foto $(js "Kamera.how + ', lensa paling besar ' + window.__kap + ', hasil ' + document.querySelector('#camView img').naturalWidth + 'x' + document.querySelector('#camView img').naturalHeight")"
 periksa "hasil jepretan dilihat dulu" "String(!document.querySelector('#camShot').hidden) + ' ' + ((document.querySelector('#camView img')||{}).naturalWidth > 200)" "^true true$"
 layar 23b_kamera_hasil
 js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 4
