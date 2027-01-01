@@ -119,10 +119,13 @@ const kamera = () => {
     const g = x.createLinearGradient(0, 0, 1280, 720); g.addColorStop(0, '#8A5A38'); g.addColorStop(1, '#3E6B74'); x.fillStyle = g; x.fillRect(0, 0, 1280, 720);
     x.fillStyle = '#E9C9A0'; for (let i = 0; i < 9; i++) { x.beginPath(); x.ellipse(160 * i + (t % 40), 200 + 120 * (i % 3), 70, 34, i, 0, 7); x.fill(); }
     if (window.__gelap) { x.fillStyle = 'rgba(0, 0, 0, .9)'; x.fillRect(0, 0, 1280, 720); for (let i = 0; i < 900; i++) { x.fillStyle = i % 2 ? 'rgba(60, 60, 60, .5)' : 'rgba(0, 0, 0, .5)'; x.fillRect(Math.random() * 1280, Math.random() * 720, 6, 6); } }
+    if (window.__terang) { x.fillStyle = 'rgba(255, 255, 255, .45)'; x.fillRect(0, 0, 1280, 720); }
+    // Lensa yang diminta mengumpulkan cahaya lebih banyak memang jadi lebih terang.
+    x.globalCompositeOperation = 'lighter'; for (let i = 0; i < (window.__ev || 0); i++) x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-over';
     t++;
   };
   window.__kamera = [];
-  const ambil = o => { window.__calls.push('kamera ' + JSON.stringify(o.video.facingMode) + ' suara ' + !!o.audio); if (window.__tolak) return Promise.reject(new DOMException('ditolak', 'NotAllowedError')); gambar(); const s = c.captureStream(20), i = setInterval(() => { gambar(); if (s.getTracks()[0].readyState === 'ended') clearInterval(i); }, 50); window.__kamera.push(s); return Promise.resolve(s); };
+  const ambil = o => { window.__calls.push('kamera ' + JSON.stringify(o.video.facingMode) + ' suara ' + !!o.audio); if (window.__tolak) return Promise.reject(new DOMException('ditolak', 'NotAllowedError')); window.__ev = 0; gambar(); const s = c.captureStream(20), lensa = s.getVideoTracks()[0]; lensa.getCapabilities = () => ({ exposureCompensation: { min: -2, max: 2, step: .1 } }); lensa.applyConstraints = v => { const e = v.advanced[0].exposureCompensation; if (e !== undefined) { window.__ev = e; window.__calls.push('cahaya ' + e); } return Promise.resolve(); }; const i = setInterval(() => { gambar(); if (s.getTracks()[0].readyState === 'ended') clearInterval(i); }, 50); window.__kamera.push(s); return Promise.resolve(s); };
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: ambil } });
 };
 const mock = () => {

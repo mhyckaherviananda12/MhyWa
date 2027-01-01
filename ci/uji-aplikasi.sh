@@ -171,12 +171,13 @@ periksa "kamera dilepas saat ditutup" "String(document.querySelector('#cam').hid
 TERANG="(function(e){ var c=document.createElement('canvas'), x=c.getContext('2d'), s=0; c.width=c.height=32; x.drawImage(e,0,0,32,32); x.getImageData(0,0,32,32).data.forEach(function(v,i){ if (i%4<3) s+=v; }); return Math.round(s/3072); })"
 js "Kamera.open('pick'); 'ok'" >/dev/null
 tunggu_js "document.querySelector('#camLive').videoWidth > 0" 25 >/dev/null; sleep 2
-js "document.querySelector('#camNight').click(); 'ok'" >/dev/null; sleep 5
-periksa "pratinjau mode malam tidak lebih gelap dari aslinya" "(function(){ var a=$TERANG(document.querySelector('#camLive')), b=$TERANG(document.querySelector('#camSee')); return (!document.querySelector('#camSee').hidden && b >= a) + ' dari ' + a + ' jadi ' + b; })()" "^true "
+js "window.__asli=$TERANG(document.querySelector('#camLive')); document.querySelector('#camNight').click(); 'ok'" >/dev/null; sleep 9
+# Kamera emulator memandang ruangan terang. Fotonya tidak boleh jadi putih semua.
+periksa "mode malam tidak merusak tempat terang" "(function(){ var a=window.__asli, b=$TERANG(document.querySelector('#camSee')); return (!document.querySelector('#camSee').hidden && b >= a - 12 && b <= Math.max(a + 12, 130)) + ' dari ' + a + ' jadi ' + b; })()" "^true "
 layar 23c_kamera_malam
 js "document.querySelector('#camSnap').click(); 'ok'" >/dev/null
 tunggu_js "!document.querySelector('#camShot').hidden" 60 >/dev/null; sleep 2
-periksa "jepretan mode malam jadi" "String(!document.querySelector('#camShot').hidden) + ' ' + document.querySelector('#camHold').hidden + ' ' + ((document.querySelector('#camView img')||{}).naturalWidth > 200)" "^true true true$"
+periksa "jepretan mode malam jadi" "(function(){ var i=document.querySelector('#camView img'), b=i?$TERANG(i):-1; return !document.querySelector('#camShot').hidden + ' ' + document.querySelector('#camHold').hidden + ' ' + (i.naturalWidth > 200) + ' ' + (b <= Math.max(window.__asli + 14, 135)) + ' ' + b; })()" "^true true true true "
 layar 23d_kamera_malam_hasil
 js "window.onAndroidBack(); document.querySelector('#camNight').click(); window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 # Galeri HP di dalam aplikasi, dengan satu video sungguhan di album Kamera
@@ -206,7 +207,11 @@ js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 # Lokasi sungguhan dari GPS emulator
 for i in ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION; do adb shell pm grant $PKG android.permission.$i; done
 adb shell cmd location set-location-enabled true >/dev/null 2>&1
-( for i in $(seq 1 12); do adb emu geo fix 110.3775 -7.7713 >/dev/null 2>&1; sleep 1; done ) &
+# GPS emulator tidak selalu menjawab, jadi sumbernya diganti sumber uji bawaan Android. Aplikasinya tetap bertanya lewat jalur yang sama.
+{ adb shell appops set com.android.shell android:mock_location allow
+  adb shell cmd location providers add-test-provider gps
+  adb shell cmd location providers set-test-provider-enabled gps true; } > "$OUT/lokasi.txt" 2>&1
+( for i in $(seq 1 30); do adb shell cmd location providers set-test-provider-location gps --location -7.7713,110.3775 --accuracy 10 >> "$OUT/lokasi.txt" 2>&1; sleep 1; done ) &
 js "document.querySelector('#attach').click(); document.querySelectorAll('#lamMenu button')[2].click(); 'ok'" >/dev/null
 tunggu_js "/Akurat/.test((document.querySelector('.lokasiku')||{}).textContent)" 25 >/dev/null
 js "window.__l=''; window.__p=window.onPlace; window.onPlace=function(e,p){ window.__l = e || p.lat.toFixed(3) + ' ' + p.lon.toFixed(3); window.__p(e,p); }; Android.where(); 'ok'" >/dev/null; sleep 9

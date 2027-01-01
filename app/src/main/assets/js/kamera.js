@@ -68,7 +68,7 @@
       live.play().catch(function () { /* diputar sendiri saat siap */ });
       setZoom(keepZoom ? zoom : 1);
       keepZoom = false;
-      if (night && !movie && caps.exposureCompensation) tune({ exposureMode: 'continuous', exposureCompensation: Math.min(caps.exposureCompensation.max, 2) }).catch(function () { /* cukup dari pengolahannya */ });
+      ev = 0; evTop = caps.exposureCompensation ? Math.min(2, Math.floor(caps.exposureCompensation.max)) : 0;
       draw();
       return true;
     }, function () { if (my === turn && on) refuse(); return false; });
@@ -110,7 +110,18 @@
     return sum / (d.length / 4) / 255;
   }
   // Pangkat yang membuat gambar segelap itu tampil dengan terang yang enak dilihat.
-  function power(mean) { return Math.max(1.6, Math.min(8, -.62 / Math.log(1 - Math.min(.9, Math.max(.01, mean))))); }
+  // Tempat yang sudah terang dibiarkan seperti aslinya.
+  function power(mean) { return Math.max(1, Math.min(8, -.62 / Math.log(1 - Math.min(.9, Math.max(.01, mean))))); }
+  // Lensa diminta mengumpulkan cahaya lebih banyak setapak demi setapak, hanya selama gambarnya memang gelap. Tapak yang
+  // ternyata kelewat terang tidak dicoba lagi, supaya gambarnya tidak berkedip.
+  var ev = 0, evTop = 0;
+  function expose(mean) {
+    var to = mean < .2 && ev < evTop ? ev + 1 : mean > .5 && ev > 0 ? ev - 1 : ev;
+    if (to === ev) return;
+    if (to < ev) evTop = to;
+    ev = to;
+    tune({ exposureMode: 'continuous', exposureCompensation: ev }).catch(function () { evTop = ev = 0; });
+  }
   function paint() {
     var want = on && !movie && !shot && (night || look > 0);
     see.hidden = !want;
@@ -127,7 +138,7 @@
     var m = mix.getContext('2d');
     m.globalAlpha = count ? .42 : 1;
     m.drawImage(live, 0, 0, w, h);
-    if (count % 5 === 0) goalLift = power(glow(mix));
+    if (count % 5 === 0) { var mean = glow(mix); goalLift = power(mean); if (count % 10 === 5 && !busy) expose(mean); if (count === 15 && !ev && goalLift === 1) K.toast('Di sini sudah terang, jadi tidak banyak berubah'); }
     lift = count ? lift + (goalLift - lift) * .25 : goalLift;
     count++;
     x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
@@ -185,12 +196,12 @@
     return more(1).then(function () {
       var out = x.createImageData(w, h), o = out.data, mean = 0, steps = 0, table = new Uint8ClampedArray(1024), t;
       for (t = 0; t < n; t += 37) { mean += (sum[t * 3] * .3 + sum[t * 3 + 1] * .59 + sum[t * 3 + 2] * .11) / hits[t]; steps++; }
-      var g = power(mean / steps / 255);
+      var g = power(mean / steps / 255), rich = 1 + .16 * Math.min(1, g - 1);
       for (t = 0; t < 1024; t++) table[t] = Math.round(255 * (1 - Math.pow(1 - t / 1023, g)));
       for (t = 0; t < n; t++) {
         var z = 1023 / 255 / hits[t], R = table[Math.min(1023, sum[t * 3] * z | 0)], G = table[Math.min(1023, sum[t * 3 + 1] * z | 0)], B = table[Math.min(1023, sum[t * 3 + 2] * z | 0)], L = R * .3 + G * .59 + B * .11;
         // Warnanya ikut pudar saat diangkat, jadi dikembalikan sedikit.
-        o[t * 4] = L + (R - L) * 1.16; o[t * 4 + 1] = L + (G - L) * 1.16; o[t * 4 + 2] = L + (B - L) * 1.16; o[t * 4 + 3] = 255;
+        o[t * 4] = L + (R - L) * rich; o[t * 4 + 1] = L + (G - L) * rich; o[t * 4 + 2] = L + (B - L) * rich; o[t * 4 + 3] = 255;
       }
       x.putImageData(out, 0, 0);
       if (!look) return c;
