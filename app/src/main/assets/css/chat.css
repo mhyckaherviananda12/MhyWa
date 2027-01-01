@@ -268,9 +268,6 @@
 .wa-card i { flex: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .13); font-style: normal; }
 .wa-card i svg { width: 20px; height: 20px; }
 .wa-card i.once { border: 2px dashed #8BE0B1; background: none; color: #8BE0B1; font-size: 16px; font-weight: 700; }
-.wa-ask { margin-bottom: 6px; font-weight: 600; }
-.wa-opt { display: flex; align-items: center; gap: 10px; min-width: 200px; padding: 6px 0; font-size: 15.5px; }
-.wa-opt::before { content: ''; flex: none; width: 21px; height: 21px; border-radius: 50%; border: 1.6px solid rgba(255, 255, 255, .45); }
 .wa-re { position: relative; z-index: 1; margin: -7px 8px 2px; padding: 0 9px; min-width: 34px; height: 28px; line-height: 27px; border-radius: 14px; background: #2A2D2C; box-shadow: 0 0 0 2px var(--base); font-size: 15px; text-align: center; white-space: nowrap; }
 
 .wa-down { position: absolute; right: 14px; bottom: calc(var(--low) + 6px); z-index: 3; }

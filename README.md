@@ -9,7 +9,9 @@ Yang bisa dilakukan
 - Menautkan lewat QR, atau lewat kode kalau WhatsApp-nya ada di HP yang sama
 - Membaca dan membalas chat pribadi dan grup, memberi reaksi, meneruskan pesan, dan menarik pesan sendiri
 - Mengirim foto, video, dan berkas sampai 64 MB, serta pesan suara sampai lima menit
-- Mengambil foto dan video dengan kamera di dalam aplikasi, lengkap dengan kilat, perbesaran, filter, dan deretan foto terbaru
+- Memilih foto dan video dari galeri di dalam aplikasi, lengkap dengan album, pilih banyak, pratinjau, keterangan, dan kualitas HD
+- Mengirim lokasi, kontak, polling, dan acara dari panel di tombol plus, serta memilih jawaban polling
+- Mengambil foto dan video dengan kamera di dalam aplikasi, lengkap dengan kilat, mode malam, perbesaran, filter, dan deretan foto terbaru
 - Mengirim stiker dan GIF dari panel stiker, termasuk stiker bersuara, favorit dari HP utama, dan stiker buatan sendiri dari foto
 - Melihat dan membalas status, mengunduhnya, serta membuat status tulisan, foto, dan video
 - Melihat catatan panggilan. Menelepon dan menjawabnya tetap dari HP utama, karena perangkat tertaut tidak bisa menelepon
@@ -19,6 +21,8 @@ Yang bisa dilakukan
 
 Catatan
 
+- Lokasi hanya dibaca saat tombol Lokasi ditekan. Nama alamat dan pencarian tempat memakai layanan alamat bawaan HP, jadi butuh internet
+- Menjawab hadir atau tidak di sebuah acara tetap dari HP utama
 - Foto, video, dan berkas baru diunduh saat diketuk
 - Pesan yang dihapus pengirimnya tetap terbaca di sini dengan tanda merah
 - Media sekali lihat tidak dikirim WhatsApp ke perangkat tertaut, jadi yang tampil hanya tandanya

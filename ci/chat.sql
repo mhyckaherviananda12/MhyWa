@@ -20,3 +20,6 @@ INSERT OR REPLACE INTO chats(jid,raw,name,at,unread,parent,news,archived) VALUES
 INSERT INTO msgs(chat,id,sender,who,at,kind,text) VALUES('12078@g.us','K1','628333@s.whatsapp.net','Raka Contoh',strftime('%s','now')-90000,'teks','Rapat hari Senin');
 INSERT INTO msgs(chat,id,sender,who,at,kind,text) VALUES('12079@g.us','K2','628222@s.whatsapp.net','Sari Contoh',strftime('%s','now')-80000,'teks','Siap hadir');
 INSERT OR REPLACE INTO links(jid,parent,name,at) VALUES('12080@g.us','12077@g.us','Desain',strftime('%s','now')-3600);
+INSERT INTO msgs(chat,id,sender,who,at,kind,text) VALUES('12036@g.us','P1','628333@s.whatsapp.net','Raka Contoh',strftime('%s','now')-480,'polling','Kumpul kapan'||char(10)||'• Senin'||char(10)||'• Selasa');
+INSERT INTO votes(chat,id,sender,who,picked,at) VALUES('12036@g.us','P1','628222@s.whatsapp.net','Sari Contoh','["Senin"]',strftime('%s','now')-470),('12036@g.us','P1','628333@s.whatsapp.net','Raka Contoh','["Senin"]',strftime('%s','now')-460);
+INSERT INTO msgs(chat,id,sender,who,at,kind,text,raw) VALUES('12036@g.us','E1','628222@s.whatsapp.net','Sari Contoh',strftime('%s','now')-450,'acara','Uji alat',X'DA043E1A08556A6920616C6174220F42617761206D756C74696D657465722A151A1342656E676B656C204D656B6174726F6E696B6138A0E9EF860740C0A1F08607');

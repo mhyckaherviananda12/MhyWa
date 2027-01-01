@@ -1,10 +1,10 @@
-// Lembar Obrolan baru, grup baru, komunitas baru, dan status tulisan.
+// Lembar Obrolan baru, grup baru, komunitas baru, kirim kontak, dan status tulisan. Lembar lain dititipkan lewat form().
 (function () {
   'use strict';
   var A = window.Android, Chat = window.ChatView, K = Chat.kit, Gerak = window.Gerak;
   var $ = function (id) { return document.getElementById(id); }, el = K.el, icon = K.icon, call = K.call;
   var ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('');
-  var mode = '', first = 'chat', people = [], often = [], me = '', picked = [], moving = null, spots = {}, asked = 0;
+  var mode = '', first = 'chat', people = [], often = [], me = '', picked = [], moving = null, spots = {}, asked = 0, FORMS = {};
 
   /* ---------- Membuka dan menutup ---------- */
 
@@ -13,9 +13,10 @@
     if (mode) return;
     var turn = ++asked;
     mode = first = to || 'chat'; picked = [];
+    if (FORMS[mode]) FORMS[mode].begin();
     $('freshFind').value = '';
     // Daftarnya disiapkan dulu sebentar, supaya lembarnya naik dengan isi yang sudah lengkap.
-    var there = first !== 'chat', got = there ? Promise.resolve() : call('contacts').then(function (r) { people = r.people; often = r.often || []; me = r.me || ''; there = true; }, K.fail);
+    var there = first !== 'chat' && first !== 'share', got = there ? Promise.resolve() : call('contacts').then(function (r) { people = r.people; often = r.often || []; me = r.me || ''; there = true; }, K.fail);
     Promise.race([got, new Promise(function (ok) { setTimeout(ok, 170); })]).then(function () {
       if (mode !== first || turn !== asked) return;
       if (moving) moving.stop(); // penutupan sebelumnya diselesaikan dulu, karena ikut mengosongkan daftarnya
@@ -24,12 +25,14 @@
       Chat.covered();
       $('freshDim').style.opacity = '';
       Gerak.play($('freshDim'), [{ opacity: 0 }, { opacity: 1 }], 300);
-      moving = Gerak.play($('freshLeaf'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 420, { heavy: true, done: function () { moving = null; if (!there) got.then(function () { if (mode === 'chat') draw(); }); } });
+      moving = Gerak.play($('freshLeaf'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 420, { heavy: true, done: function () { moving = null; if (!there) got.then(function () { if (mode === 'chat' || mode === 'share') draw(); }); } });
     });
   }
   function close(then) {
     if (!mode) return;
+    if (FORMS[mode] && FORMS[mode].end) FORMS[mode].end();
     mode = ''; asked++;
+    if ($('fresh').contains(document.activeElement)) document.activeElement.blur();
     $('freshFind').blur();
     if (moving) moving.stop();
     Gerak.play($('freshDim'), [{ opacity: 1 }, { opacity: 0 }], 260);
@@ -52,7 +55,7 @@
 
   /* ---------- Isi lembar ---------- */
 
-  var TITLES = { chat: 'Obrolan baru', group: 'Tambah anggota', name: 'Grup baru', com: 'Komunitas baru' };
+  var TITLES = { chat: 'Obrolan baru', group: 'Tambah anggota', name: 'Grup baru', com: 'Komunitas baru', share: 'Kirim kontak' };
 
   function row(c, sub, pick) {
     var b = el('button', 'wa-pal' + (pick && isPicked(c) ? ' on' : '')), t = el('span', 'wa-name');
@@ -105,15 +108,17 @@
   function letter(name) { var c = name.trim().charAt(0).toUpperCase().normalize('NFD').charAt(0); return ABC.indexOf(c) >= 0 ? c : '#'; }
 
   function drawTop() {
-    $('freshTitle').textContent = TITLES[mode];
+    var f = FORMS[mode];
+    $('freshTitle').textContent = f ? f.title : TITLES[mode];
+    K.put('freshBack', f || mode === 'share' ? 'close' : 'back');
     $('freshBack').hidden = mode === 'chat';
-    $('freshNext').hidden = mode === 'chat';
+    $('freshNext').hidden = mode === 'chat' || !!f && f.bare;
     $('freshOff').hidden = mode !== 'chat';
-    $('freshNext').textContent = mode === 'group' ? 'Lanjut' : 'Buat';
-    $('freshNext').disabled = mode === 'group' ? !picked.length : !$('freshName') || !$('freshName').value.trim();
-    $('freshSeek').hidden = mode === 'name' || mode === 'com';
+    $('freshNext').textContent = mode === 'group' ? 'Lanjut' : f || mode === 'share' ? 'Kirim' : 'Buat';
+    $('freshNext').disabled = f ? busy || !f.bare && !f.ready() : mode === 'group' || mode === 'share' ? busy || !picked.length : !$('freshName') || !$('freshName').value.trim();
+    $('freshSeek').hidden = mode === 'name' || mode === 'com' || !!f;
     var bar = $('freshPicked');
-    bar.hidden = mode !== 'group' || !picked.length;
+    bar.hidden = mode !== 'group' && mode !== 'share' || !picked.length;
     bar.textContent = '';
     picked.forEach(function (c) {
       var b = el('button'), cross = el('i');
@@ -128,11 +133,12 @@
   }
 
   function draw() {
-    var box = $('freshList'), q = $('freshFind').value.trim().toLowerCase(), pick = mode === 'group', frag = document.createDocumentFragment();
+    var box = $('freshList'), q = $('freshFind').value.trim().toLowerCase(), pick = mode === 'group' || mode === 'share', frag = document.createDocumentFragment();
     drawTop();
     spots = {};
     box.textContent = '';
-    $('freshIndex').hidden = !!q || mode !== 'chat' && mode !== 'group';
+    $('freshIndex').hidden = !!q || mode !== 'chat' && !pick;
+    if (FORMS[mode]) { FORMS[mode].draw(box); drawTop(); return; }
     if (mode === 'name' || mode === 'com') { drawName(box); drawTop(); return; }
     var alone = people.filter(function (c) { return !c.group && c.id !== me; });
     if (q) {
@@ -148,7 +154,7 @@
     if (!pick) frag.appendChild(card('', [act('pair', 'Grup baru', '', function () { go('group'); }), act('team', 'Komunitas baru', 'Kumpulkan grup berdasarkan topik', function () { go('com'); })], true));
     var top = often.map(function (id) { return people.filter(function (c) { return c.id === id; })[0]; }).filter(function (c) { return c && c.id !== me && !(pick && c.group); });
     if (top.length) frag.appendChild(card('Sering dihubungi', rowsOf(top, '', pick), true));
-    if (!pick && me) frag.appendChild(card('Kontak di WhatsApp', rowsOf([{ id: me, name: (K.myName() || 'Nomor saya') + ' (Anda)' }], 'Catatan saya'), true));
+    if ((!pick || mode === 'share') && me) frag.appendChild(card('Kontak di WhatsApp', rowsOf([{ id: me, name: (K.myName() || 'Nomor saya') + ' (Anda)' }], pick ? 'Nomormu sendiri' : 'Catatan saya', pick), true));
     var by = {};
     alone.forEach(function (c) { var l = letter(c.name); (by[l] = by[l] || []).push(c); });
     ABC.forEach(function (l) {
@@ -172,6 +178,18 @@
     setTimeout(function () { if (i.isConnected) i.focus(); }, moving || $('fresh').hidden ? 480 : 320);
   }
 
+  var busy = false;
+  // Yang dikirim dari lembar ini menutup lembarnya sesudah berhasil, kalau gagal isinya tetap ada.
+  function deliver(run) {
+    busy = true; drawTop();
+    run.then(function () { busy = false; }, function (e) { busy = false; if (mode) drawTop(); K.fail(e); });
+  }
+  function share() {
+    var to = K.room();
+    if (!to) return close();
+    if (!K.online()) return K.toast('Belum tersambung ke WhatsApp');
+    deliver(call('sendContacts', { chat: to.id, members: picked.map(function (p) { return p.id; }), name: K.myName() }).then(function () { close(); K.reload(to.id, true); }));
+  }
   function choose(c) {
     close();
     K.enter(K.chat(c.id) || { id: c.id, name: c.id === me ? 'Anda (pesan ke diri sendiri)' : c.name, group: c.group });
@@ -213,7 +231,7 @@
   $('freshOff').onclick = function () { close(); };
   $('freshDim').onclick = function () { close(); };
   $('freshBack').onclick = back;
-  $('freshNext').onclick = function () { if (mode === 'group') go('name'); else create(); };
+  $('freshNext').onclick = function () { if (FORMS[mode]) deliver(FORMS[mode].send()); else if (mode === 'share') share(); else if (mode === 'group') go('name'); else create(); };
   K.put('freshOff', 'close'); K.put('freshBack', 'back');
   $('freshSeek').insertBefore(icon('find'), $('freshFind'));
 
@@ -264,5 +282,8 @@
     call('postStatus', { text: $('postText').value, bg: PAPER[color] }).then(function () { K.toast('Status terkirim'); stopPost(); K.refreshStatus(); }, function (e) { b.disabled = false; K.fail(e); });
   };
 
-  window.Baru = { open: open, back: back, post: post, on: function () { return !!mode || posting; } };
+  window.Baru = {
+    form: function (name, f) { FORMS[name] = f; }, fresh: function () { if (mode) drawTop(); }, close: function () { close(); },
+    open: open, back: back, post: post, on: function () { return !!mode || posting; }
+  };
 })();

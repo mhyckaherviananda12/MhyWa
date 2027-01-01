@@ -80,23 +80,32 @@ public class ChatFiles extends ContentProvider {
         headers.put("X-Content-Type-Options", "nosniff");
         if (f == null || !f.isFile() || mime == null || !mime.matches("(image|audio|video)/.*") || mime.contains("svg")) return empty(404, "Not Found", headers);
         try {
-            long size = f.length(), from = 0, to = size - 1;
+            return part(new FileInputStream(f), f.length(), mime, asked, headers);
+        } catch (IOException e) {
+            return empty(404, "Not Found", headers);
+        }
+    }
+
+    /** Seluruh isinya, atau potongan yang diminta pemutar. */
+    static WebResourceResponse part(FileInputStream in, long size, String mime, Map<String, String> asked, Map<String, String> headers) {
+        try {
+            long from = 0, to = size - 1;
             String range = null;
             if (asked != null) for (Map.Entry<String, String> h : asked.entrySet()) if ("range".equalsIgnoreCase(h.getKey())) range = h.getValue();
             headers.put("Accept-Ranges", "bytes");
             if (range == null || !range.matches("bytes=\\d+-\\d*")) {
                 headers.put("Content-Length", String.valueOf(size));
-                return new WebResourceResponse(mime, null, 200, "OK", headers, new FileInputStream(f));
+                return new WebResourceResponse(mime, null, 200, "OK", headers, in);
             }
             String[] p = range.substring(6).split("-", 2);
             from = Long.parseLong(p[0]);
             if (!p[1].isEmpty()) to = Math.min(to, Long.parseLong(p[1]));
             if (from > to) {
+                in.close();
                 headers.put("Content-Range", "bytes */" + size);
                 return empty(416, "Range Not Satisfiable", headers);
             }
-            FileInputStream in = new FileInputStream(f);
-            in.getChannel().position(from);
+            in.getChannel().position(in.getChannel().position() + from);
             headers.put("Content-Range", "bytes " + from + "-" + to + "/" + size);
             headers.put("Content-Length", String.valueOf(to - from + 1));
             return new WebResourceResponse(mime, null, 206, "Partial Content", headers, new Part(in, to - from + 1));
@@ -145,7 +154,9 @@ public class ChatFiles extends ContentProvider {
         File folder = new File(engine, "kirim");
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("Penyimpanan HP penuh");
         File[] old = folder.listFiles();
-        if (old != null) for (File f : old) f.delete();
+        // Hanya sisa yang sudah lama, karena berkas lain mungkin sedang dikirim atau direkam.
+        long ago = System.currentTimeMillis() - 3_600_000L;
+        if (old != null) for (File f : old) if (f.lastModified() < ago) f.delete();
         File to = new File(folder, UUID.randomUUID().toString());
         try (InputStream in = c.getContentResolver().openInputStream(from); OutputStream out = new FileOutputStream(to)) {
             if (in == null) throw new IOException("Berkas itu tidak bisa dibaca");
@@ -195,6 +206,13 @@ public class ChatFiles extends ContentProvider {
         if (raw.length == 0) throw new IOException("Fotonya tidak tersimpan, coba lagi");
         try (OutputStream o = new FileOutputStream(f)) { o.write(Phone.shrink(raw, 1600, 86)); }
         return ready(f, "Foto kamera.jpg", "image/jpeg");
+    }
+
+    /** Foto dari galeri, ditegakkan dan dikecilkan, lalu disimpan di folder kirim. */
+    static String photo(File engine, byte[] raw, String name, int side, int quality) throws Exception {
+        File f = blank(engine);
+        try (OutputStream o = new FileOutputStream(f)) { o.write(Phone.shrink(raw, side, quality)); }
+        return ready(f, name, "image/jpeg");
     }
 
     static void copy(InputStream in, OutputStream out, long most) throws IOException {

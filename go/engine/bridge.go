@@ -93,6 +93,8 @@ func contextOf(m *waE2E.Message) *waE2E.ContextInfo {
 		m.GetExtendedTextMessage().GetContextInfo(), m.GetImageMessage().GetContextInfo(),
 		m.GetVideoMessage().GetContextInfo(), m.GetDocumentMessage().GetContextInfo(),
 		m.GetAudioMessage().GetContextInfo(), m.GetStickerMessage().GetContextInfo(),
+		m.GetLocationMessage().GetContextInfo(), m.GetLiveLocationMessage().GetContextInfo(), m.GetContactMessage().GetContextInfo(),
+		m.GetContactsArrayMessage().GetContextInfo(), pollOf(m).GetContextInfo(), m.GetEventMessage().GetContextInfo(),
 	} {
 		if c != nil {
 			return c

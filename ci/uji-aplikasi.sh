@@ -76,7 +76,7 @@ adb shell "content query --uri content://media/external/images/media --projectio
 grep -q "Status Sari Contoh.*Pictures/MhyWa/.*is_pending=0" "$OUT/galeri.txt" && lulus "status tersimpan ke Galeri" || gagal "status tersimpan ke Galeri ($(tail -c 300 "$OUT/galeri.txt"))"
 js "document.querySelector('#viewBack').click(); document.querySelector('#chatFilter [data-tab=all]').click(); 'ok'" >/dev/null; sleep 1
 js "document.querySelector('#chatList .wa-row[data-id=\"12036@g.us\"]').click(); 'ok'" >/dev/null; sleep 3
-periksa "isi chat dari mesin" "String(document.querySelectorAll('#msgList .m').length) + document.querySelectorAll('#msgList .m.out').length" "^62$"
+periksa "isi chat dari mesin" "String(document.querySelectorAll('#msgList .m').length) + document.querySelectorAll('#msgList .m.out').length" "^82$"
 periksa "media yang sudah diunduh tampil" "String(document.querySelector('#msgList .wa-pic img:not(.blur)').naturalWidth > 10)" "true"
 layar 21_ruang
 js "document.querySelector('#stickerPick').click(); 'ok'" >/dev/null; sleep 3
@@ -167,6 +167,57 @@ js "document.querySelector('#camStrip button').click(); 'ok'" >/dev/null; sleep 
 periksa "foto dari deretan bisa dipakai" "String(!document.querySelector('#camShot').hidden) + ' ' + ((document.querySelector('#camView img')||{}).naturalWidth > 1)" "^true true$"
 js "window.onAndroidBack(); window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 periksa "kamera dilepas saat ditutup" "String(document.querySelector('#cam').hidden) + ' ' + document.querySelector('#camLive').srcObject" "^true null$"
+# Mode malam. Pratinjaunya digambar sendiri, lalu beberapa jepretan digabung jadi satu foto.
+TERANG="(function(e){ var c=document.createElement('canvas'), x=c.getContext('2d'), s=0; c.width=c.height=32; x.drawImage(e,0,0,32,32); x.getImageData(0,0,32,32).data.forEach(function(v,i){ if (i%4<3) s+=v; }); return Math.round(s/3072); })"
+js "Kamera.open('pick'); 'ok'" >/dev/null
+tunggu_js "document.querySelector('#camLive').videoWidth > 0" 25 >/dev/null; sleep 2
+js "document.querySelector('#camNight').click(); 'ok'" >/dev/null; sleep 5
+periksa "pratinjau mode malam tidak lebih gelap dari aslinya" "(function(){ var a=$TERANG(document.querySelector('#camLive')), b=$TERANG(document.querySelector('#camSee')); return (!document.querySelector('#camSee').hidden && b >= a) + ' dari ' + a + ' jadi ' + b; })()" "^true "
+layar 23c_kamera_malam
+js "document.querySelector('#camSnap').click(); 'ok'" >/dev/null
+tunggu_js "!document.querySelector('#camShot').hidden" 60 >/dev/null; sleep 2
+periksa "jepretan mode malam jadi" "String(!document.querySelector('#camShot').hidden) + ' ' + document.querySelector('#camHold').hidden + ' ' + ((document.querySelector('#camView img')||{}).naturalWidth > 200)" "^true true true$"
+layar 23d_kamera_malam_hasil
+js "window.onAndroidBack(); document.querySelector('#camNight').click(); window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
+# Galeri HP di dalam aplikasi, dengan satu video sungguhan di album Kamera
+adb shell mkdir -p /sdcard/DCIM/Camera
+adb push ci/contoh/rekaman.mp4 /sdcard/DCIM/Camera/VID_CONTOH.mp4 >/dev/null 2>&1
+adb push ci/contoh/foto.png /sdcard/Pictures/Contoh.png >/dev/null 2>&1
+for f in DCIM/Camera/VID_CONTOH.mp4 Pictures/Contoh.png; do adb shell content call --uri content://media --method scan_file --arg /storage/emulated/0/$f >/dev/null 2>&1; done
+sleep 3
+js "document.querySelector('#chatList .wa-row[data-id=\"12036@g.us\"]').click(); 'ok'" >/dev/null; sleep 3
+js "document.querySelector('#attach').click(); 'ok'" >/dev/null; sleep 4
+periksa "panel lampiran berisi foto dari HP" "document.querySelectorAll('#lamMenu button').length + ' ' + (document.querySelectorAll('#lamGrid .foto').length > 1) + ' ' + ((document.querySelector('#lamGrid .foto img')||{}).naturalWidth > 1) + ' ' + (Math.abs(document.querySelector('#roomWrite').getBoundingClientRect().bottom - document.querySelector('#lampir').getBoundingClientRect().top) < 2)" "^7 true true true$"
+layar 25a_lampiran
+js "document.querySelector('#lamMenu button').click(); 'ok'" >/dev/null; sleep 4
+js "document.querySelector('#galTitle').click(); 'ok'" >/dev/null; sleep 3
+periksa "album HP terbaca" "document.querySelector('#galAlbums').textContent" "^Terbaru[0-9]+.*(Camera|Pictures)[0-9]"
+layar 25b_galeri_album
+js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
+js "document.querySelectorAll('#galGrid .foto b').forEach(function(b,i){ if (i < 2) b.click(); }); 'ok'" >/dev/null; sleep 2
+layar 25c_galeri
+js "document.querySelector('#galSee').click(); 'ok'" >/dev/null; sleep 4
+periksa "pratinjau memuat foto dan video dari HP" "document.querySelector('#galCount').textContent + ' ' + !!document.querySelector('#lihatRol img') + ' ' + ((document.querySelector('#lihatRol img')||{}).naturalWidth > 1) + ' ' + ((document.querySelector('#lihatRol video')||{}).videoWidth || 'gambar')" "^2 dipilih true true 320$"
+layar 25d_pratinjau
+js "window.__ambil=''; window.__lama=window.onItem; window.onItem=function(e,f){ window.__ambil += (e || f.mime + ' ' + (f.size > 300)) + ';'; }; window.onGallery && 0; var g=window.onGallery; window.onGallery=function(e,r){ window.onGallery=g; var a=r.items.filter(function(x){return !x.video})[0], b=r.items.filter(function(x){return x.video})[0]; Android.takeItem(a.id,false,false); Android.takeItem(b.id,true,false); }; Android.gallery('',0); 'ok'" >/dev/null; sleep 5
+periksa "foto dan video galeri siap dikirim" "window.__ambil" "^image/jpeg true;video/mp4 true;$"
+js "window.onItem=window.__lama; window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
+js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
+# Lokasi sungguhan dari GPS emulator
+for i in ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION; do adb shell pm grant $PKG android.permission.$i; done
+adb shell cmd location set-location-enabled true >/dev/null 2>&1
+( for i in $(seq 1 12); do adb emu geo fix 110.3775 -7.7713 >/dev/null 2>&1; sleep 1; done ) &
+js "document.querySelector('#attach').click(); document.querySelectorAll('#lamMenu button')[2].click(); 'ok'" >/dev/null
+tunggu_js "/Akurat/.test((document.querySelector('.lokasiku')||{}).textContent)" 25 >/dev/null
+js "window.__l=''; window.__p=window.onPlace; window.onPlace=function(e,p){ window.__l = e || p.lat.toFixed(3) + ' ' + p.lon.toFixed(3); window.__p(e,p); }; Android.where(); 'ok'" >/dev/null; sleep 9
+periksa "lokasi HP terbaca" "window.__l + ' ' + document.querySelector('.lokasiku').textContent" "^-7.77[0-9] 110.37[0-9] Akurat"
+layar 25e_lokasi
+js "window.onPlace=window.__p; window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
+# Polling dan acara yang tersimpan, suaranya dihitung mesin
+periksa "polling dan acara tampil dari mesin" "[].map.call(document.querySelectorAll('#msgList .wa-opt'), function(o){ return o.textContent; }).join() + ' ' + (document.querySelector('#msgList .wa-acara')||{}).textContent" "^Senin2,Selasa0 .*Uji alat"
+js "document.querySelector('#msgList .wa-opt').scrollIntoView({block:'center'}); 'ok'" >/dev/null; sleep 2
+layar 25f_polling
+js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 # Rekaman dari halaman dipotong potong, harus dirapikan jadi MP4 biasa yang bisa diputar.
 js "window.__v=''; fetch('/media/$REKAMAN').then(function(r){return r.arrayBuffer()}).then(function(b){ var t=''; new Uint8Array(b).forEach(function(c){t+=String.fromCharCode(c)}); window.onShot=function(e,f){ if(e){window.__v=e;return} var v=document.createElement('video'); v.onloadedmetadata=function(){window.__v=f.mime+' '+v.videoWidth+' '+(v.duration>1.5&&v.duration<2.6)}; v.onerror=function(){window.__v='tidak bisa diputar'}; v.src='/kirim/v/'+f.file; window.__el=v; fetch('/kirim/v/'+f.file).then(function(r){return r.text()}).then(function(s){window.__u=String(s.indexOf('moof')<0)}) }; Android.shot('', btoa(t), true, 'video/mp4') }); 'ok'" >/dev/null; sleep 6
 periksa "video dari halaman dirapikan" "window.__v + ' ' + window.__u" "^video/mp4 320 true true$"

@@ -188,7 +188,7 @@
 .cam-shot .wa-box { background: #2A2C2C; }
 .cam-go { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .cam-go span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#camTo { flex: 0 1 auto; margin-right: auto; padding: 7px 16px; border-radius: 18px; background: #2A2C2C; font-size: 14.5px; line-height: 20px; }
+#camTo, .cam-go .ke { flex: 0 1 auto; margin-right: auto; padding: 7px 16px; border-radius: 18px; background: #2A2C2C; font-size: 14.5px; line-height: 20px; }
 
 @media (min-width: 760px) {
   .wa-stick { left: max(24px, calc((100% - 860px) / 2)); right: max(24px, calc((100% - 860px) / 2)); }

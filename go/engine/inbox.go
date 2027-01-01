@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS msgs(
 	UNIQUE(chat, id));
 CREATE INDEX IF NOT EXISTS msgs_at ON msgs(chat, at, n);
 CREATE TABLE IF NOT EXISTS reacts(chat TEXT NOT NULL, id TEXT NOT NULL, sender TEXT NOT NULL, who TEXT NOT NULL, emoji TEXT NOT NULL, PRIMARY KEY(chat, id, sender));
+CREATE TABLE IF NOT EXISTS votes(chat TEXT NOT NULL, id TEXT NOT NULL, sender TEXT NOT NULL, who TEXT NOT NULL, picked TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(chat, id, sender));
 CREATE TABLE IF NOT EXISTS faces(jid TEXT PRIMARY KEY, file TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
 `
@@ -143,6 +144,8 @@ type line struct {
 	known     func(chat types.JID) []anchor
 	picture   portrait
 	decrypt   func(*events.Message) (*waE2E.Message, error)
+	vote      func(*events.Message) (*waE2E.PollVoteMessage, error)
+	cast      func(ctx context.Context, poll *types.MessageInfo, options []string) (*waE2E.Message, error)
 	fetch     fetcher
 	retry     func(*types.MessageInfo, []byte) (string, error)
 	markRead  func(ids []types.MessageID, at time.Time, chat, sender types.JID) error
@@ -250,7 +253,7 @@ type slip struct {
 }
 
 var kindNames = map[string]string{"foto": "Foto", "video": "Video", "gif": "GIF", "suara": "Pesan suara", "audio": "Audio", "berkas": "Berkas", "stiker": "Stiker",
-	"lokasi": "Lokasi", "kontak": "Kontak", "polling": "Polling", "sekali": "Sekali lihat", "lain": "Pesan lain", "tunggu": "Pesan belum bisa dibuka"}
+	"lokasi": "Lokasi", "kontak": "Kontak", "polling": "Polling", "acara": "Acara", "sekali": "Sekali lihat", "lain": "Pesan lain", "tunggu": "Pesan belum bisa dibuka"}
 
 // openLayers membuka bungkus yang tidak dibuka pustakanya saat pesannya dibuat sendiri atau dikutip.
 func openLayers(m *waE2E.Message) *waE2E.Message {
@@ -281,12 +284,7 @@ func describe(m *waE2E.Message, once bool) slip {
 	if video == nil {
 		video = m.GetPtvMessage()
 	}
-	poll := m.GetPollCreationMessage()
-	for _, p := range []*waE2E.PollCreationMessage{m.GetPollCreationMessageV2(), m.GetPollCreationMessageV3(), m.GetPollCreationMessageV5(), m.GetPollCreationMessageV6()} {
-		if poll == nil {
-			poll = p
-		}
-	}
+	poll := pollOf(m)
 	switch {
 	case m == nil:
 	case m.ImageMessage != nil:
@@ -354,12 +352,13 @@ func describe(m *waE2E.Message, once bool) slip {
 		for _, o := range poll.GetOptions() {
 			e.text += "\n• " + o.GetOptionName()
 		}
+		e.raw, _ = proto.Marshal(&waE2E.Message{PollCreationMessage: &waE2E.PollCreationMessage{Name: poll.Name, Options: poll.Options, SelectableOptionsCount: poll.SelectableOptionsCount}})
+	case m.EventMessage != nil:
+		e = describeEvent(m)
 	case e.text != "":
 		e.kind, e.bg = "teks", m.GetExtendedTextMessage().GetBackgroundArgb()
 	case buttonText(m) != "":
 		e.kind, e.text = "teks", buttonText(m)
-	case m.EventMessage != nil:
-		e.kind, e.text = "teks", "Acara "+strings.TrimSpace(m.EventMessage.GetName()+"\n"+m.EventMessage.GetDescription())
 	case m.GroupInviteMessage != nil:
 		e.kind, e.text = "teks", "Undangan grup "+m.GroupInviteMessage.GetGroupName()
 	case m.ProductMessage != nil || m.OrderMessage != nil || m.StickerPackMessage != nil || m.InvoiceMessage != nil || m.SendPaymentMessage != nil || m.RequestPaymentMessage != nil:
@@ -533,15 +532,23 @@ func (b *bridge) record(v *events.Message, live bool) {
 	case m.PinInChatMessage != nil:
 		b.pinnedMessage(room, info, m)
 		return
+	case m.PollUpdateMessage != nil:
+		b.voted(room, v)
+		return
 	case m.SecretEncryptedMessage != nil:
 		// Bentuk baru untuk menyunting pesan, isinya terkunci dengan kunci pesan aslinya.
 		s := m.SecretEncryptedMessage
-		if s.GetSecretEncType() != waE2E.SecretEncryptedMessage_MESSAGE_EDIT || b.line.decrypt == nil {
+		event := s.GetSecretEncType() == waE2E.SecretEncryptedMessage_EVENT_EDIT
+		if !event && s.GetSecretEncType() != waE2E.SecretEncryptedMessage_MESSAGE_EDIT || b.line.decrypt == nil {
 			return
 		}
 		if out, err := b.line.decrypt(v); err == nil {
 			if p := out.GetProtocolMessage().GetEditedMessage(); p != nil {
 				out = p
+			}
+			if event {
+				x.eventEdited(room, s.GetTargetMessageKey().GetID(), info, openLayers(out))
+				return
 			}
 			x.edit(room, s.GetTargetMessageKey().GetID(), info, textOf(openLayers(out)))
 		}
@@ -874,6 +881,7 @@ func (x *inbox) tidy(now time.Time) {
 	}
 	if n > 0 {
 		x.exec(`DELETE FROM reacts WHERE NOT EXISTS (SELECT 1 FROM msgs WHERE msgs.chat=reacts.chat AND msgs.id=reacts.id)`)
+		x.exec(`DELETE FROM votes WHERE NOT EXISTS (SELECT 1 FROM msgs WHERE msgs.chat=votes.chat AND msgs.id=votes.id)`)
 		x.shrink()
 		x.changed(statusRoom)
 	}
@@ -883,7 +891,7 @@ func (x *inbox) tidy(now time.Time) {
 func (x *inbox) wipe() {
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	for _, t := range []string{"msgs", "chats", "reacts", "faces", "communities", "links", "stars", "favs", "pins", "stickers"} {
+	for _, t := range []string{"msgs", "chats", "reacts", "votes", "faces", "communities", "links", "stars", "favs", "pins", "stickers"} {
 		x.exec(`DELETE FROM ` + t)
 	}
 	x.exec(`VACUUM`)

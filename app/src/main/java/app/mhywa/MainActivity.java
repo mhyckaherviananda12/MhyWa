@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
     private static final int REQ_LIVE = 3005;     // kamera dan mikrofon untuk halaman
     private static final int REQ_GALLERY = 3006;
     private static final int REQ_MOVIE = 3007;
+    private static final int REQ_PLACE = 3008;
     private static final long MAX_ATTACH = 64L * 1024 * 1024;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -126,7 +127,7 @@ public class MainActivity extends Activity {
                 Uri u = request.getUrl();
                 if (!HOST.equals(u.getHost())) return null;
                 WebResourceResponse media = ChatFiles.serve(LinkService.folder(MainActivity.this), u.getPath(), request.getRequestHeaders());
-                if (media == null) media = Gallery.serve(MainActivity.this, u.getPath());
+                if (media == null) media = Gallery.serve(MainActivity.this, u.getPath(), request.getRequestHeaders());
                 return media != null ? media : serveAsset(u);
             }
 
@@ -307,6 +308,28 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void findMe() {
+        Places.here(this, (problem, where) -> {
+            if (where == null) { callJs("window.onPlace && window.onPlace(" + JSONObject.quote(problem) + ", null)"); return; }
+            chats.execute(() -> {
+                String json = "null";
+                try { json = Places.describe(this, where); } catch (Exception ignored) { }
+                final String js = "window.onPlace && window.onPlace(" + JSONObject.quote("null".equals(json) ? "tidak ketemu" : "") + "," + json + ")";
+                ui.post(() -> callJs(js));
+            });
+        });
+    }
+
+    /** Jalankan di belakang, lalu jawab halaman lewat fungsi bernama name(galat, isi). */
+    private void answer(ExecutorService on, String name, Callable<String> make) {
+        on.execute(() -> {
+            String err = "", json = "null";
+            try { json = make.call(); } catch (Exception e) { err = e.getMessage() == null ? "Gagal, coba lagi" : e.getMessage(); }
+            final String js = "window." + name + " && window." + name + "(" + JSONObject.quote(err) + "," + json + ")";
+            ui.post(() -> callJs(js));
+        });
+    }
+
     private void sendRecent() {
         io.execute(() -> {
             final String js = "window.onRecent && window.onRecent(" + Gallery.recent(this) + ")";
@@ -358,7 +381,17 @@ public class MainActivity extends Activity {
             if (results.length == 0) r.deny(); else r.grant(r.getResources());
             return;
         }
-        if (code == REQ_GALLERY) { sendRecent(); return; }
+        if (code == REQ_GALLERY) {
+            sendRecent();
+            callJs("window.onGalleryAccess && window.onGalleryAccess()");
+            return;
+        }
+        if (code == REQ_PLACE) {
+            boolean any = false;
+            for (int g : results) any |= g == PackageManager.PERMISSION_GRANTED;
+            if (any) findMe(); else callJs("window.onPlace && window.onPlace('izin', null)");
+            return;
+        }
         if (code != REQ_MIC) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) record();
         else recordFailed("Izin mikrofon belum diberikan. Nyalakan di Info aplikasi MhyWa.");
@@ -610,11 +643,53 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** Pakai satu foto atau video dari deretan itu. Hasilnya sama dengan pickAttach. */
-        @JavascriptInterface public void useRecent(String id, boolean video) {
+        /** Siapkan satu foto atau video dari galeri untuk dikirim. Hasil lewat window.onItem(galat, {file, name, mime, size}), urut sesuai permintaannya. */
+        @JavascriptInterface public void takeItem(String id, boolean video, boolean hd) {
             if (!id.matches("[0-9]{1,18}")) return;
             final Uri u = Gallery.item(Long.parseLong(id), video);
-            ui.post(() -> attach(() -> ChatFiles.take(MainActivity.this, LinkService.folder(MainActivity.this), u, nameOf(u), MAX_ATTACH)));
+            answer(io, "onItem", () -> {
+                try { return Gallery.take(MainActivity.this, LinkService.folder(MainActivity.this), id, video, hd, nameOf(u), MAX_ATTACH); }
+                catch (IOException e) { throw e; }
+                catch (Exception e) { throw new IOException("Foto atau video itu tidak bisa dibaca"); }
+            });
+        }
+
+        /** Isi galeri untuk halaman. Hasil lewat window.onGallery(galat, {access, asked, album, from, items, more}). */
+        @JavascriptInterface public void gallery(String album, int from) {
+            if (!album.matches("-?[0-9]{0,18}") || from < 0) return;
+            answer(chats, "onGallery", () -> Gallery.page(MainActivity.this, album, from));
+        }
+
+        /** Daftar album. Hasil lewat window.onAlbums(galat, daftar). */
+        @JavascriptInterface public void albums() { answer(chats, "onAlbums", () -> Gallery.albums(MainActivity.this)); }
+
+        /** Minta izin galeri, atau buka info aplikasi kalau Android sudah tidak mau menanyakannya lagi. */
+        @JavascriptInterface public void askGallery() {
+            ui.post(() -> {
+                boolean again = !Prefs.askedGallery(MainActivity.this) || !"belum".equals(Gallery.access(MainActivity.this));
+                for (String p : Gallery.wanted()) again |= shouldShowRequestPermissionRationale(p);
+                Prefs.setAskedGallery(MainActivity.this);
+                if (again) requestPermissions(Gallery.wanted(), REQ_GALLERY); else openAppSettings();
+            });
+        }
+
+        /* ---------- Lokasi ---------- */
+
+        /** Cari lokasi HP sekarang. Hasil lewat window.onPlace(galat, {lat, lon, acc, address}). Galatnya izin, mati, atau tidak ketemu. */
+        @JavascriptInterface public void where() {
+            ui.post(() -> {
+                String fine = android.Manifest.permission.ACCESS_FINE_LOCATION, near = android.Manifest.permission.ACCESS_COARSE_LOCATION;
+                if (checkSelfPermission(fine) == PackageManager.PERMISSION_GRANTED || checkSelfPermission(near) == PackageManager.PERMISSION_GRANTED) findMe();
+                else requestPermissions(new String[]{fine, near}, REQ_PLACE);
+            });
+        }
+
+        /** Cari tempat atau alamat. Hasil lewat window.onPlaces(galat, daftar). */
+        @JavascriptInterface public void findPlace(String what) { answer(chats, "onPlaces", () -> Places.find(MainActivity.this, what)); }
+
+        /** Buka pengaturan lokasi HP, atau info aplikasi untuk memberi izinnya. */
+        @JavascriptInterface public void fixPlace(boolean permission) {
+            ui.post(() -> { if (permission || !tryStart(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))) openAppSettings(); });
         }
 
         /**

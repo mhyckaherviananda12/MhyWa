@@ -18,7 +18,7 @@ const chatMock = window => {
       m(28, Object.assign({}, kamu, { state: 2, kind: 'stiker', size: 48000, mime: 'image/webp' })),
       m(20, { kind: 'suara', secs: 14, size: 32000, mime: 'audio/ogg', wave: btoa(Array.from({ length: 64 }, (x, i) => String.fromCharCode(Math.round(Math.abs(Math.sin(i * .9) * Math.sin(i * .17 + .4)) * 92) + 4)).join('')) }), m(18, { fwd: true, kind: 'berkas', name: 'Laporan Praktikum RSM 4.pdf', size: 820000, mime: 'application/pdf' }),
       m(12, { text: '<img src=x onerror="window.__jebol=1"><b>halo</b>' }), m(11, { sender: RAKA, who: 'Raka Pratama', del: 1, text: 'Eh salah kirim, abaikan ya' }), m(10, { kind: 'sekali', name: 'Foto' }), m(9, { kind: 'lokasi', name: 'Fakultas Teknik UNY', text: 'https://maps.google.com/?q=-7.77,110.38' }),
-      m(8, { kind: 'polling', text: 'Kumpul kapan\n• Senin\n• Selasa' }), m(5, { text: 'Langkah pengerjaan. '.repeat(70) }), m(4, Object.assign({}, kamu, { kind: 'sekali', name: 'Foto' })), m(3, { kind: 'info', text: 'Raka Pratama jadi admin' }), m(2, Object.assign({}, kamu, { text: 'Oke, aku yang bawa alatnya', edited: true }))],
+      m(8, { kind: 'polling', text: 'Kumpul kapan\n• Senin\n• Selasa', poll: { people: 2, options: [{ name: 'Senin', n: 1, who: ['Sari Dewi'] }, { name: 'Selasa', n: 1, who: ['Raka Pratama'] }] } }), m(5, { text: 'Langkah pengerjaan. '.repeat(70) }), m(4, Object.assign({}, kamu, { kind: 'sekali', name: 'Foto' })), m(3, { kind: 'info', text: 'Raka Pratama jadi admin' }), m(2, Object.assign({}, kamu, { text: 'Oke, aku yang bawa alatnya', edited: true }))],
     [SARI]: [m(72, { kind: 'panggilan', text: 'Telepon suara' }), m(70, { text: 'Kak, tugasnya sudah?' }), m(66, Object.assign({}, kamu, { text: 'Sudah, tinggal dicetak' })), m(65, { text: '🔥🔥' }), m(64, { text: 'Jangan lupa ya' })],
     [RAKA]: [m(9000, Object.assign({}, kamu, { text: 'Makasih bro' }))],
     '555001@g.us': [m(200, { sender: RAKA, who: '~Raka', text: 'Jadwal UTS sudah keluar' })], '555002@g.us': [m(260, { text: 'Bahan praktikum' })], '555003@g.us': [m(9400, { text: 'Selamat datang' })],
@@ -59,7 +59,7 @@ const chatMock = window => {
     open: a => { if (unread[a.chat]) { unread[a.chat] = 0; version++; } return true; },
     seen: a => { const x = find(a); if (x && !x.seen) { x.seen = true; people[0].fresh--; version++; } return true; },
     send: a => { if (a.text === 'gagal') throw new Error('Pesannya gagal terkirim.'); (rooms[a.chat] = rooms[a.chat] || []).push(m(0, Object.assign({}, kamu, { state: 1, text: a.text, quote: a.quote, quoteWho: a.quote ? 'Sari Dewi' : '', quoteText: a.quote ? 'kutipan' : '' }))); version++; return { id: 'M' + n }; },
-    sendFile: a => { if (a.chat === 'status') { tulisan().items.push(m(0, Object.assign({}, kamu, { kind: /^video/.test(a.mime) ? 'video' : 'foto', w: 90, h: 160, thumb: kecil, text: a.text }))); version++; return {}; } rooms[a.chat].push(m(0, Object.assign({}, kamu, { kind: 'berkas', name: a.name, size: 5000, text: a.text }))); version++; return {}; },
+    sendFile: a => { if (a.chat === 'status') { tulisan().items.push(m(0, Object.assign({}, kamu, { kind: /^video/.test(a.mime) ? 'video' : 'foto', w: 90, h: 160, thumb: kecil, text: a.text }))); version++; return {}; } rooms[a.chat] = rooms[a.chat] || []; rooms[a.chat].push(m(0, Object.assign({}, kamu, /^IMG/.test(a.name) ? { kind: 'foto', file: 'f' + a.name.replace(/\D/g, ''), w: 90, h: 90, text: a.text } : { kind: 'berkas', name: a.name, size: 5000, text: a.text }))); version++; return {}; },
     download: a => { const x = find(a); x.file = x.kind === 'berkas' ? 'a.pdf' : 'logo.svg'; version++; return { file: x.file }; },
     removeFile: a => { delete find(a).file; version++; return true; },
     react: a => { find(a).reacts = a.emoji ? [{ e: a.emoji, who: 'Anda' }] : []; version++; return true; },
@@ -78,6 +78,11 @@ const chatMock = window => {
     readAll: () => { Object.keys(unread).forEach(k => { unread[k] = 0; }); version++; return true; },
     about: a => ({ members: a.chat === E1 ? 'Raka Pratama, Sari Dewi, +62 811-0000-0000, Anda' : 'Sari Dewi, Anda', size: 4 }),
     forward: a => { rooms[a.to] = rooms[a.to] || []; rooms[a.to].push(m(0, Object.assign({}, kamu, { state: 1, fwd: !a.plain, kind: 'stiker', file: 'logo.svg', mime: 'image/webp' }))); version++; return { id: 'M' + n }; },
+    sendPlace: a => { rooms[a.chat].push(m(0, Object.assign({}, kamu, { state: 1, kind: 'lokasi', name: [a.name, a.text].filter(Boolean).join('\n'), text: 'https://maps.google.com/?q=' + a.lat + ',' + a.lon }))); version++; return { id: 'M' + n }; },
+    sendContacts: a => { rooms[a.chat].push(m(0, Object.assign({}, kamu, { state: 1, kind: 'kontak', text: a.members.map(id => (names[id] || a.name) + '\n+' + id.split('@')[0]).join('\n') }))); version++; return { id: 'M' + n }; },
+    sendPoll: a => { if (a.text === 'gagal') throw new Error('Pesannya gagal terkirim.'); const o = a.options.filter(Boolean); rooms[a.chat].push(m(0, Object.assign({}, kamu, { state: 1, kind: 'polling', text: a.text + '\n' + o.map(x => '• ' + x).join('\n'), poll: { many: a.on, people: 0, options: o.map(name => ({ name })) } }))); version++; return { id: 'M' + n }; },
+    vote: a => { const p = find(a).poll, had = p.options.some(o => o.mine); p.options.forEach(o => { const now = a.options.includes(o.name); o.who = (o.who || []).filter(w => w !== 'Anda').concat(now ? ['Anda'] : []); o.n = o.who.length; o.mine = now; }); p.people += (a.options.length ? 1 : 0) - (had ? 1 : 0); version++; return true; },
+    sendEvent: a => { rooms[a.chat].push(m(0, Object.assign({}, kamu, { state: 1, kind: 'acara', text: a.name, event: { about: a.text, place: a.place, start: a.start, end: a.end } }))); version++; return { id: 'M' + n }; },
     sendVoice: a => { rooms[a.chat].push(m(0, Object.assign({}, kamu, { state: 1, kind: 'suara', secs: 3, file: 'logo.svg' }))); version++; return { id: 'M' + n }; },
     usage: () => ({ media: penuh ? 3400000 : 0, files: penuh ? 4 : 0, text: 220000, messages: n }), clearMedia: () => { penuh = false; version++; return jawab.usage(); }, wipe: () => { Object.keys(rooms).forEach(k => delete rooms[k]); version++; return {}; }
   };
@@ -88,7 +93,13 @@ const chatMock = window => {
     stickerBase: () => '', galleryBase: () => '', edges: () => window.__tepi || '0,0,0,0',
     pickGallery: () => { window.__calls.push('galeri HP'); setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'IMG 1.jpg', mime: 'image/jpeg', size: 240000 }), 80); },
     recent: () => setTimeout(() => window.onRecent([1, 2, 3, 4, 5, 6].map(id => ({ id, video: id === 3 }))), 60),
-    useRecent: (id, video) => { window.__calls.push('pakai ' + id + video); setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'IMG ' + id + '.jpg', mime: 'image/jpeg', size: 240000 }), 60); },
+    takeItem: (id, video, hd) => { window.__calls.push('pakai ' + id + video + hd); setTimeout(() => window.onItem('', { file: 'logo.svg', name: (video ? 'VID ' : 'IMG ') + id + (video ? '.mp4' : '.jpg'), mime: video ? 'video/mp4' : 'image/jpeg', size: 240000 }), 60); },
+    gallery: (album, from) => { window.__calls.push('galeri ' + album + ' ' + from); const izin = window.__izin || 'semua', jumlah = album ? 12 : 130, items = []; if (izin !== 'belum') for (let i = from; i < Math.min(jumlah, from + 80); i++) items.push(i % 9 === 4 ? { id: String(900 - i), video: true, secs: 7 + i } : { id: String(900 - i) }); setTimeout(() => window.onGallery('', { access: izin, asked: !!window.__tanya, album, from, items, more: izin !== 'belum' && from + 80 < jumlah }), 40); },
+    albums: () => setTimeout(() => window.onAlbums('', [{ id: '-77', name: 'Camera', n: 1284, cover: 'f900' }, { id: '55', name: 'Screenshots', n: 12, cover: 'v896' }]), 30),
+    askGallery: () => { window.__calls.push('izin galeri'); window.__tanya = true; if (window.__beri) { window.__izin = window.__beri; setTimeout(() => window.onGalleryAccess(), 50); } },
+    where: () => { window.__calls.push('cari lokasi'); setTimeout(() => window.__lokasi ? window.onPlace(window.__lokasi, null) : window.onPlace('', { lat: -7.7713, lon: 110.3775, acc: 12, address: 'Karangmalang, Caturtunggal, Sleman' }), 250); },
+    findPlace: q => { window.__calls.push('cari tempat ' + q); setTimeout(() => window.onPlaces('', q === 'kosong' ? [] : [{ lat: -7.78, lon: 110.36, name: 'Tugu Jogja', address: 'Gowongan, Jetis, Yogyakarta' }]), 60); },
+    fixPlace: v => window.__calls.push('atur lokasi ' + v),
     shot: (id, part, last, mime) => { window.__kiriman = (id ? window.__kiriman : 0) + atob(part).length; if (last) { window.__calls.push('hasil ' + mime + ' ' + (window.__kiriman > 2000)); setTimeout(() => window.onShot('', { file: 'logo.svg', name: /^video/.test(mime) ? 'Video kamera.mp4' : 'Foto kamera.jpg', mime, size: window.__kiriman }), 30); } return id || 'k1'; },
     takeVideo: () => { window.__calls.push('video HP'); setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'Video kamera.mp4', mime: 'video/mp4', size: 900000 }), 80); },
     takePhoto: () => { window.__calls.push('kamera'); setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'Foto kamera.jpg', mime: 'image/jpeg', size: 310000 }), 80); },
@@ -107,6 +118,7 @@ const kamera = () => {
   const gambar = () => {
     const g = x.createLinearGradient(0, 0, 1280, 720); g.addColorStop(0, '#8A5A38'); g.addColorStop(1, '#3E6B74'); x.fillStyle = g; x.fillRect(0, 0, 1280, 720);
     x.fillStyle = '#E9C9A0'; for (let i = 0; i < 9; i++) { x.beginPath(); x.ellipse(160 * i + (t % 40), 200 + 120 * (i % 3), 70, 34, i, 0, 7); x.fill(); }
+    if (window.__gelap) { x.fillStyle = 'rgba(0, 0, 0, .9)'; x.fillRect(0, 0, 1280, 720); for (let i = 0; i < 900; i++) { x.fillStyle = i % 2 ? 'rgba(60, 60, 60, .5)' : 'rgba(0, 0, 0, .5)'; x.fillRect(Math.random() * 1280, Math.random() * 720, 6, 6); } }
     t++;
   };
   window.__kamera = [];
@@ -155,7 +167,8 @@ module.exports = async (page, catat, out) => {
   // Gambar stiker dan galeri contoh.
   await page.setRequestInterception(true);
   page.on('request', r => {
-    const p = new URL(r.url()).pathname, i = /\/(?:stiker|f|v)(\d+)$/.exec(p);
+    const p = new URL(r.url()).pathname, i = /\/(?:stiker|f|v|b)(\d+)$/.exec(p);
+    if (/^\/?.*\/p\d+$/.test(p)) return r.respond({ contentType: 'video/mp4', body: require('fs').readFileSync(__dirname + '/contoh/rekaman.mp4') });
     if (!i) return r.continue();
     const k = +i[1], h = k * 47 % 360;
     r.respond({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="${k % 3 ? 0 : 50}" fill="hsl(${h} 55% 52%)"/><circle cx="35" cy="42" r="8" fill="#111"/><circle cx="65" cy="42" r="8" fill="#111"/><path d="M30 66q20 ${k % 2 ? 18 : -14} 40 0" stroke="#111" stroke-width="6" fill="none" stroke-linecap="round"/></svg>` });

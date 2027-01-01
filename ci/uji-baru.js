@@ -46,7 +46,9 @@ exports.ruang = async (page, cek, out) => {
   await klik('#stickManage'); await wait(100); await foto('hp-stiker-kelola');
   await klik('#stickGrid button'); await wait(500);
   cek('kelola mengeluarkan dari terakhir dipakai', await ada('chat dropSticker {"id":"f1"') || console.log(await page.evaluate(() => window.__calls.slice(-6))));
-  await klik('#stickManage'); await klik('#stickTabs .plus'); await wait(1100);
+  await klik('#stickManage'); await klik('#stickTabs .plus'); await wait(800); await foto('hp-stiker-galeri');
+  cek('bahan stiker dipilih dari galeri di dalam aplikasi', !(await hilang('#galeri')) && await jumlah('#galGrid .foto b') === 0);
+  await klik('#galGrid .foto'); await wait(1400);
   cek('foto dijadikan stiker favorit', await ada('hasil image/webp true') && await ada('chat makeSticker') && await jumlah('#stickGrid button') === 17);
   await klik('#stickGif'); await wait(200);
   cek('GIF punya bagian sendiri', await jumlah('#stickGrid video') === 1 && await hilang('#stickTabs'));
@@ -72,8 +74,8 @@ exports.ruang = async (page, cek, out) => {
   cek('kamera terbuka di dalam aplikasi', !(await hilang('#cam')) && await ada('kamera {"ideal":"environment"} suara false') && await nilai('#camLive', e => e.videoWidth === 1280 && !e.paused) && await jumlah('#camStrip img') === 6);
   cek('tombol kamera bisa disentuh', await kena('#camSnap') && await kena('#camOff') && await kena('#camFlash') && await kena('#camStrip button') && await kena('#camMovie'));
   cek('tulisan FOTO di tengah', await page.evaluate(() => { const b = document.querySelector('#camPhoto').getBoundingClientRect(); return Math.abs(b.x + b.width / 2 - innerWidth / 2) < 2; }));
-  await klik('#camFlash'); await klik('#camZoom'); await klik('#camNight'); await klik('#camWand'); await wait(100); await klik('#camLooks button:nth-child(2)'); await wait(200); await foto('hp-kamera-filter');
-  cek('zoom, mode malam, dan filter terlihat langsung', await text('#camZoom') === '2×' && await nilai('#camLive', e => e.style.filter.includes('sepia') && e.style.filter.includes('brightness(1.45)') && e.style.transform === 'scale(2, 2)'));
+  await klik('#camFlash'); await klik('#camZoom'); await klik('#camWand'); await wait(100); await klik('#camLooks button:nth-child(2)'); await wait(200); await foto('hp-kamera-filter');
+  cek('zoom dan filter terlihat langsung', await text('#camZoom') === '2×' && !(await hilang('#camSee')) && await nilai('#camSee', e => e.width > 500 && e.style.filter.includes('sepia') && e.style.transform === 'scale(2, 2)'));
   await klik('#camFlip'); await wait(500);
   cek('kamera bisa dibalik', await ada('kamera {"ideal":"user"}') && await nilai('#camLive', e => e.style.transform === 'scale(-1, 1)'));
   await klik('#camSnap'); await wait(900);
@@ -81,6 +83,23 @@ exports.ruang = async (page, cek, out) => {
   await foto('hp-kamera-hasil');
   await page.type('#camText', 'dari kamera'); await klik('#camSend'); await wait(1300);
   cek('foto kamera terkirim dengan keterangannya', await hilang('#cam') && await ada('hasil image/jpeg true') && await ada('chat sendFile {"chat":"12036@g.us","text":"dari kamera"') && await nilai('#msgList .m:last-child', e => e.textContent.includes('dari kamera')));
+  // Mode malam. Terangnya diukur di pratinjau dan di hasil fotonya, dibandingkan dengan gambar aslinya yang gelap.
+  await page.evaluate(() => { window.__gelap = true; }); await klik('#roomCam'); await wait(900); await foto('hp-malam-mati');
+  const terang = sel => nilai(sel, e => { const c = document.createElement('canvas'); c.width = 40; c.height = 40; const x = c.getContext('2d'); x.drawImage(e, 0, 0, 40, 40); const d = x.getImageData(0, 0, 40, 40).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return Math.round(s / 4800); });
+  const gelap = await terang('#camLive');
+  await klik('#camFlip'); await wait(600); await klik('#camNight'); await wait(1400); await foto('hp-malam-nyala');
+  const nyala = await terang('#camSee');
+  cek('mode malam membuat pratinjaunya jauh lebih terang', gelap < 40 && nyala > gelap * 3 && await nilai('#camNight', e => e.classList.contains('on')) || console.log(gelap, nyala));
+  await klik('#camSnap'); await wait(600); await foto('hp-malam-tahan');
+  cek('saat menjepret diminta menahan HP', !(await hilang('#camHold')));
+  for (let i = 0; i < 40 && await hilang('#camShot'); i++) await wait(250);
+  await wait(300); await foto('hp-malam-hasil');
+  const hasil = await terang('#camView img');
+  cek('hasil foto mode malam ikut terang', hasil > gelap * 3 && await hilang('#camHold') || console.log(gelap, hasil));
+  await kembali(); await klik('#camNight'); await wait(500);
+  cek('mode malam bisa dimatikan', await hilang('#camSee') && await nilai('#camLive', e => e.videoWidth === 1280));
+  await kembali(); await page.evaluate(() => { window.__gelap = false; });
+
   await klik('#roomCam'); await wait(600); await klik('#camMovie'); await wait(500);
   const mp4 = await page.evaluate(() => ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'].some(t => MediaRecorder.isTypeSupported(t)));
   await klik('#camSnap'); await wait(1500); await foto('hp-kamera-video');
@@ -188,7 +207,7 @@ exports.daftar = async (page, cek, out) => {
 
   // Kamera dari daftar chat, tujuannya dipilih belakangan.
   await klik('#chatCam'); await wait(700); await klik('#camStrip button:nth-child(4)'); await wait(600);
-  cek('foto terbaru bisa dipilih dari kamera', await ada('pakai 4false') && await text('#camTo') === 'Pilih chat' && await mati());
+  cek('foto terbaru bisa dipilih dari kamera', await ada('pakai 4falsefalse') && await text('#camTo') === 'Pilih chat' && await mati());
   await page.type('#camText', 'buat kamu'); await klik('#camSend'); await wait(700); await foto('hp-kamera-tujuan');
   cek('kamera dari daftar memilih chat dulu', await text('#chatTitle') === 'Kirim ke' && await hilang('#cam'));
   await klik('#chatList .wa-row[data-id="628333@s.whatsapp.net"]'); await wait(800);
@@ -211,3 +230,5 @@ exports.daftar = async (page, cek, out) => {
   await klik('#freshOff'); await wait(500);
   await page.evaluate(() => { window.__banyak = []; window.onEdges('0,0,0,0'); }); await wait(200);
 };
+
+exports.alat = alat;

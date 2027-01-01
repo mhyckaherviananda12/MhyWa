@@ -8,7 +8,10 @@
     <!-- Mikrofon untuk pesan suara dan video, kamera untuk kamera di dalam aplikasi. Baru diminta saat tombolnya ditekan. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Deretan foto terbaru di kamera. Kalau ditolak, deretannya saja yang tidak tampil. -->
+    <!-- Lokasi hanya dicari saat tombol Lokasi di chat ditekan. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Galeri di dalam aplikasi. Kalau ditolak, fotonya bisa dipilih lewat galeri HP. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
@@ -23,6 +26,9 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
 
     <application
         android:allowBackup="false"

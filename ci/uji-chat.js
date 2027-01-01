@@ -128,7 +128,7 @@ module.exports = async (page, cek, out) => {
   await page.type('#chatText', 'gagal'); await klik('#chatSend'); await wait(400);
   cek('yang gagal kembali ke kolom ketik', await page.$eval('#chatText', e => e.value) === 'gagal');
   await page.$eval('#chatText', e => { e.value = ''; });
-  await klik('#attach'); await wait(400);
+  await klik('#attach'); await wait(500); await page.$$eval('#lamMenu button', l => l.find(e => e.textContent === 'Dokumen').click()); await wait(700);
   cek('lampiran siap dikirim', !(await sembunyi('#attachBar')) && !(await page.$eval('#chatSend', e => e.disabled)));
   await foto('hp-chat-lampiran');
   await klik('#chatSend'); await wait(1200);
@@ -143,6 +143,7 @@ module.exports = async (page, cek, out) => {
   await klik('#chatSend'); await wait(300); await klik('#chatSend'); await wait(1200);
   cek('pesan suara terkirim', await page.evaluate(() => window.__calls.some(c => c.startsWith('chat sendVoice') && c.includes('"file":"rekaman"'))) && await sembunyi('#attachBar'));
   await require('./uji-baru.js').ruang(page, cek, out);
+  await require('./uji-lampiran.js')(page, cek, out);
   await klik(pesan(7) + ' .wa-fwd'); await wait(400); await foto('hp-chat-teruskan');
   cek('meneruskan memilih chat dulu', await text('#chatTitle') === 'Teruskan ke' && !(await sembunyi('#chatList')));
   await klik('#chatList .wa-row[data-id="628333@s.whatsapp.net"]'); await wait(700);

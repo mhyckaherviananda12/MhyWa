@@ -89,6 +89,8 @@ type msgRow struct {
 	Tags      []string   `json:"tags,omitempty"`
 	Seen      bool       `json:"seen,omitempty"`
 	Reacts    []reactRow `json:"reacts,omitempty"`
+	Poll      *pollRow   `json:"poll,omitempty"`
+	Event     *eventRow  `json:"event,omitempty"`
 }
 
 // ChatVersion berubah setiap kali isi chat berubah. Nol berarti penyimpanannya belum pernah dibuat.
@@ -128,6 +130,13 @@ type chatArgs struct {
 	Thumb   string   `json:"thumb"`   // cuplikan video dari kamera
 	W       int      `json:"w"`
 	H       int      `json:"h"`
+
+	Options []string `json:"options"` // pilihan polling
+	Lat     float64  `json:"lat"`
+	Lon     float64  `json:"lon"`
+	Place   string   `json:"place"` // tempat acara
+	Start   int64    `json:"start"`
+	End     int64    `json:"end"`
 }
 
 // Chat melayani semua kebutuhan tampilan chat. Argumen dan hasilnya berbentuk JSON.
@@ -229,6 +238,16 @@ func chatDo(x *inbox, b *bridge, online bool, method string, a chatArgs) (any, e
 		return b.chatSendFile(ctx, a)
 	case "sendVoice":
 		return b.chatSendVoice(ctx, a)
+	case "sendPlace":
+		return b.sendPlace(ctx, a)
+	case "sendContacts":
+		return b.sendContacts(ctx, a)
+	case "sendPoll":
+		return b.sendPoll(ctx, a)
+	case "sendEvent":
+		return b.sendEvent(ctx, a)
+	case "vote":
+		return b.castVote(ctx, a)
 	case "forward":
 		return b.chatForward(ctx, a)
 	case "star":
@@ -388,6 +407,7 @@ func (x *inbox) messages(room string, limit int, known int64) (any, error) {
 		}
 		rows.Close()
 	}
+	x.fillPolls(room, msgs, at)
 	return map[string]any{"version": version, "msgs": msgs, "more": more, "pins": x.pins(room)}, nil
 }
 
@@ -1159,6 +1179,7 @@ func (b *bridge) history(v *events.HistorySync, parse func(types.JID, *webMessag
 					e.Info.SenderAlt, e.Info.RecipientAlt = pn, pn
 				}
 				b.record(e, false)
+				b.votesOf(room, j, m.GetMessage())
 				total++
 			}
 		}

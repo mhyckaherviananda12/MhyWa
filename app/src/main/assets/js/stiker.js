@@ -14,6 +14,7 @@
 
   function open() {
     if (on) return;
+    window.Lampir.close(true);
     on = true; manage = false;
     $('chatText').blur();
     $('stickFind').value = '';
@@ -130,8 +131,7 @@
 
   // Foto dijadikan stiker 512 kali 512, bentuk aslinya dipertahankan dan sisanya tembus pandang.
   function make() {
-    K.attachTo(function (err, f) {
-      if (err) return K.toast(err);
+    function use(f) {
       if (!/^image\//.test(f.mime)) return K.toast('Pilih foto, bukan video');
       var i = new Image();
       i.onerror = function () { K.toast('Fotonya tidak bisa dibuka'); };
@@ -145,8 +145,11 @@
         }, 'image/webp', .88);
       };
       i.src = A.attachBase() + f.file;
+    }
+    window.Galeri.open('stiker', {
+      one: function (it) { if (it.video) K.toast('Pilih foto, bukan video'); else K.takeItem(it, false).then(use, K.fail); },
+      system: function () { K.attachTo(function (err, f) { if (err) K.toast(err); else use(f); }); A.pickGallery(); }
     });
-    A.pickGallery();
   }
 
   TABS.forEach(function (t) {

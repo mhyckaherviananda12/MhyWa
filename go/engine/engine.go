@@ -213,6 +213,12 @@ func lineOf(cli *whatsmeow.Client, x *inbox) *line {
 			defer cancel()
 			return cli.DecryptSecretEncryptedMessage(ctx, v)
 		},
+		vote: func(v *events.Message) (*waE2E.PollVoteMessage, error) {
+			ctx, cancel := context.WithTimeout(bg, 10*time.Second)
+			defer cancel()
+			return cli.DecryptPollVote(ctx, v)
+		},
+		cast:  cli.BuildPollVote,
 		fetch: cli.DownloadToFile,
 		retry: func(info *types.MessageInfo, key []byte) (string, error) { return askRetry(cli, info, key) },
 		markRead: func(ids []types.MessageID, at time.Time, chat, sender types.JID) error {
