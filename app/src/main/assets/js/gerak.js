@@ -2,8 +2,15 @@
 // Selama layar penuh bergeser, kacanya memakai warna rata dulu karena membiaskan tiap bingkai itu berat.
 (function () {
   'use strict';
-  var wa = document.getElementById('tabChat'), calm = window.matchMedia('(prefers-reduced-motion: reduce)'), heavy = 0;
+  var wa = document.getElementById('tabChat'), system = window.matchMedia('(prefers-reduced-motion: reduce)'), choice = null, heavy = 0;
   var SOFT = 'cubic-bezier(.22, .9, .24, 1)';
+
+  // Kalau animasi HP dimatikan, di sini ikut mati, kecuali kamu menyalakannya sendiri di halaman Obrolan.
+  try { choice = localStorage.getItem('animasi'); } catch (e) { /* ikut HP */ }
+  function calm() { return choice === null ? system.matches : choice === '0'; }
+  function mark() { document.documentElement.classList.toggle('calm', calm()); }
+  mark();
+  system.addEventListener('change', mark);
 
   function load(n) { heavy += n; wa.classList.toggle('moving', heavy > 0); }
 
@@ -20,7 +27,7 @@
       if (a) a.cancel();
     }
     if (set.heavy) load(1);
-    if (calm.matches || !el.animate || document.hidden) end();
+    if (calm() || !el.animate || document.hidden) end();
     else {
       a = el.animate(frames, { duration: ms, easing: set.ease || SOFT, fill: 'both' });
       a.onfinish = end;
@@ -39,7 +46,7 @@
   document.addEventListener('pointerdown', function (e) {
     last = { x: e.clientX, y: e.clientY };
     var t = e.target.closest && e.target.closest(SHINE);
-    if (!t || t.disabled || calm.matches || !wa.contains(t)) return;
+    if (!t || t.disabled || calm() || !wa.contains(t)) return;
     var box = t.getBoundingClientRect(), s = document.createElement('i'), wide = Math.max(70, Math.min(190, box.width * .8));
     s.className = 'kilau';
     s.style.background = 'radial-gradient(circle ' + Math.round(wide) + 'px at ' + Math.round(e.clientX - box.left) + 'px ' + Math.round(e.clientY - box.top) + 'px, rgba(255, 255, 255, .26), rgba(255, 255, 255, .06) 70%)';
@@ -59,6 +66,12 @@
   window.Gerak = {
     play: play, soon: soon,
     busy: function () { return heavy > 0; },
+    on: function (yes) {
+      if (yes === undefined) return !calm();
+      choice = yes ? '1' : '0';
+      try { localStorage.setItem('animasi', choice); } catch (e) { /* cuma berlaku sampai ditutup */ }
+      mark();
+    },
     touch: function () { return last.x + 'px ' + last.y + 'px'; }
   };
 })();

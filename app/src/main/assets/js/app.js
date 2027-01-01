@@ -130,6 +130,7 @@
   window.onSettings = function () {
     $('chatRead').checked = !!parse(A.getConfig()).chatRead;
     $('chatGlass').checked = Chat.glass();
+    $('chatMotion').checked = window.Gerak.on();
     refresh();
     Chat.call('usage').then(drawUsage, function () {});
   };
@@ -173,6 +174,7 @@
   }
   drawSizes();
   $('chatGlass').onchange = function () { Chat.glass(this.checked); };
+  $('chatMotion').onchange = function () { window.Gerak.on(this.checked); };
   $('battery').onclick = function () { A.askBattery(); };
   $('samsung').onclick = function () { A.openSamsungBattery(); };
   $('clearMedia').onclick = function () { Chat.call('clearMedia').then(function (u) { drawUsage(u); window.Native.toast('Unduhan dihapus'); }, fail); };

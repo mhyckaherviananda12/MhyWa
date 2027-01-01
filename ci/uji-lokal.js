@@ -201,6 +201,10 @@ module.exports = async (page, catat, out) => {
   const besar = await lebar();
   cek('ukuran tampilan bisa diatur ' + [kecil, awal, besar], kecil > awal && awal > besar && besar >= 412 && await page.evaluate(() => localStorage.getItem('ukuran')) === 'besar');
   await tekan('#sizes [data-size="normal"]'); await wait(300);
+  cek('animasi menyala dari awal', await page.$eval('#chatMotion', e => e.checked));
+  await tekan('#chatMotion'); await wait(100);
+  cek('animasi bisa dimatikan', await page.evaluate(() => document.documentElement.classList.contains('calm') && !window.Gerak.on() && localStorage.getItem('animasi') === '0'));
+  await tekan('#chatMotion'); await wait(100);
   cek('ukuran kembali normal', await lebar() === awal);
   await balik(); await buka('paneLink');
   await tekan('#power'); await wait(600);

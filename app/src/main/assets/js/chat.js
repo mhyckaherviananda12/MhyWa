@@ -127,7 +127,7 @@
   }
   function paintGlow(img) {
     try {
-      var c = document.createElement('canvas'), x = c.getContext('2d');
+      var c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
       c.width = c.height = 72;
       x.filter = 'blur(9px) saturate(1.7)';
       x.drawImage(img, -14, -14, 100, 100);
@@ -1568,7 +1568,7 @@
     i.onload = function () {
       var c = document.createElement('canvas'), k = Math.min(3, window.devicePixelRatio || 1);
       c.width = Math.round(420 * k); c.height = Math.round(728 * k);
-      c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+      c.getContext('2d', { willReadFrequently: true }).drawImage(i, 0, 0, c.width, c.height); // dilukis tanpa kartu grafis, karena hasilnya dibaca lagi
       c.toBlob(function (b) { if (b) $('chatRoom').style.backgroundImage = 'url(' + URL.createObjectURL(b) + ')'; });
     };
     i.src = 'coret.svg';

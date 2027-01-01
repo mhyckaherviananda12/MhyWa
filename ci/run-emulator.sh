@@ -47,6 +47,19 @@ EMU_PID=$!
   adb shell input keyevent 82
 } >> "$LOG" 2>&1
 
-bash ci/emulator-test.sh > test-out/run.log 2>&1
+bash ci/emulator-test.sh > test-out/run.log 2>&1 &
+UJI_PID=$!
+# Kalau emulatornya sendiri yang mati, ujinya dihentikan saja daripada menunggu sampai habis waktu.
+while kill -0 $UJI_PID 2>/dev/null; do
+  sleep 5
+  if ! kill -0 $EMU_PID 2>/dev/null; then
+    wait $EMU_PID; KODE=$?
+    pkill -P $UJI_PID; kill $UJI_PID 2>/dev/null
+    echo "GAGAL  emulatornya mati di tengah uji, kode $KODE" >> test-out/hasil.txt
+    { free -m; sudo dmesg | tail -15; } >> test-out/emulator.log 2>&1
+    break
+  fi
+done
+wait $UJI_PID 2>/dev/null
 kill $EMU_PID 2>/dev/null
 exit 0

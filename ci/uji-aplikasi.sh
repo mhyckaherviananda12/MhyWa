@@ -97,7 +97,9 @@ layar 22_atur
 adb shell wm size 1080x2340; adb shell wm density 420; sleep 6
 ke_aplikasi
 layar 22b_hp_anda
-js "document.querySelector('#chatFilter [data-tab=all]').click(); 'ok'" >/dev/null; sleep 2
+# Emulator ini mematikan animasi sistem, jadi dinyalakan lewat saklar di aplikasinya.
+periksa "animasi mengikuti HP" "String(Gerak.on())" "^false$"
+js "document.querySelector('#chatMotion').click(); document.querySelector('#chatFilter [data-tab=all]').click(); 'ok'" >/dev/null; sleep 2
 periksa "ukuran HP memakai satu panel" "String(innerWidth < 760) + ' ' + getComputedStyle(document.querySelector('#chatRoom')).display" "^true none$"
 REKAM="window.__g=[]; (function f(){ window.__g.push(Math.round(document.querySelector('#chatRoom').getBoundingClientRect().left)); if (window.__g.length < 70) requestAnimationFrame(f); })();"
 HALUS="window.__g.filter(function(x, i, a){ return x > 0 && x < innerWidth && a.indexOf(x) === i; }).length"

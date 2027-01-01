@@ -50,4 +50,4 @@ input[type=tel]:focus { border-color: var(--acc); }
   h1 { margin-top: 20px; font-size: 54px; }
   .pair { flex: 0 0 430px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.calm * { transition: none !important; }

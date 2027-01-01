@@ -444,4 +444,4 @@
   .wa-shade.bye .wa-sheet.plain { animation-name: susut; }
   .wa-msgs, .wa-room > .wa-write { padding-left: max(24px, calc((100% - 860px) / 2)); padding-right: max(24px, calc((100% - 860px) / 2)); }
 }
-@media (prefers-reduced-motion: reduce) { .m.baru .wa-col, .wa-sheet, .wa-sheet > *, .wa-shade::before { animation: none !important; } }
+.calm .m.baru .wa-col, .calm .wa-sheet, .calm .wa-sheet > *, .calm .wa-shade::before { animation: none !important; }

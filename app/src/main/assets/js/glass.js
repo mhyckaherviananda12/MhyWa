@@ -17,7 +17,7 @@
 
   // Peta arah pembiasan. Merah untuk mendatar, hijau untuk tegak, 128 berarti lurus. Makin dekat ke tepi makin melengkung.
   function lens(w, h, r, rim) {
-    var c = document.createElement('canvas'), x = c.getContext('2d');
+    var c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
     c.width = w; c.height = h;
     var img = x.createImageData(w, h), d = img.data;
     for (var py = 0; py < h; py++) for (var px = 0; px < w; px++) {
