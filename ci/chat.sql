@@ -13,3 +13,4 @@ UPDATE chats SET pinned=1 WHERE jid='628222@s.whatsapp.net';
 INSERT OR REPLACE INTO pins(chat,id,live,at,until) VALUES('12036@g.us','A1',1,strftime('%s','now')-400,strftime('%s','now')+86400);
 INSERT INTO msgs(chat,id,sender,who,at,kind,mime,size,w,h,file,del) VALUES('status','S1','628222@s.whatsapp.net','Sari Contoh',strftime('%s','now')-900,'foto','image/png',200000,4,3,'fedcba9876543210fedcba9876543210.png',1);
 INSERT OR REPLACE INTO faces(jid,file,at) VALUES('aku','00112233445566778899aabbccddeeff.jpg',strftime('%s','now'));
+INSERT OR REPLACE INTO stickers(sum,raw,at,file,find,fav,used) VALUES('a0a1a2a3a4a5a6a7a8a9b0b1b2b3b4b5',X'',strftime('%s','now'),'a0a1a2a3a4a5a6a7a8a9b0b1b2b3b4b5.webp','Contoh',strftime('%s','now'),0);

@@ -119,6 +119,15 @@ type chatArgs struct {
 	Limit   int    `json:"limit"`
 	Secs    int    `json:"secs"` // lamanya pesan disematkan
 	Version int64  `json:"version"`
+
+	Bg      uint32   `json:"bg"`      // warna latar status tulisan
+	Parent  bool     `json:"parent"`  // komunitas, bukan grup biasa
+	Members []string `json:"members"` // anggota grup baru
+	From    string   `json:"from"`    // obrolan asal stiker
+	Of      string   `json:"of"`      // pesan asal stiker
+	Thumb   string   `json:"thumb"`   // cuplikan video dari kamera
+	W       int      `json:"w"`
+	H       int      `json:"h"`
 }
 
 // Chat melayani semua kebutuhan tampilan chat. Argumen dan hasilnya berbentuk JSON.
@@ -179,6 +188,11 @@ func chatDo(x *inbox, b *bridge, online bool, method string, a chatArgs) (any, e
 		return x.stickers()
 	case "starred":
 		return x.starred()
+	case "dropSticker":
+		x.mu.Lock()
+		x.exec(`UPDATE stickers SET used=0 WHERE sum=?`, a.ID)
+		x.mu.Unlock()
+		return true, nil
 	case "fav":
 		x.setFav(a.Chat, a.On)
 		return true, nil
@@ -216,6 +230,22 @@ func chatDo(x *inbox, b *bridge, online bool, method string, a chatArgs) (any, e
 		return b.chatForward(ctx, a)
 	case "star":
 		return true, b.chatStar(a)
+	case "postStatus":
+		return b.postStatus(ctx, a)
+	case "lookup":
+		return b.lookup(ctx, a.Text)
+	case "createGroup":
+		return b.createGroup(a)
+	case "stickerFile":
+		return b.stickerFile(ctx, a)
+	case "stickerSound":
+		return b.stickerSound(ctx, a)
+	case "sendSticker":
+		return b.sendSticker(ctx, a)
+	case "favSticker":
+		return true, b.favSticker(a)
+	case "makeSticker":
+		return b.makeSticker(a)
 	case "pin":
 		return true, b.chatPin(a)
 	case "pinMessage":
@@ -545,7 +575,11 @@ func (b *bridge) deliverChat(ctx context.Context, room string, m *waE2E.Message)
 	if err != nil {
 		return nil, err
 	}
-	res, err := b.wa.SendMessage(ctx, to, m)
+	out := m
+	if m.GetStickerMessage().GetAudioMessage() != nil { // stiker bersuara dibungkus, supaya bunyinya ikut
+		out = &waE2E.Message{AudioStickerMessage: &waE2E.FutureProofMessage{Message: m}}
+	}
+	res, err := b.wa.SendMessage(ctx, to, out)
 	if err != nil {
 		logs.add("Pesan gagal terkirim, " + err.Error())
 		return nil, userError("Pesannya gagal terkirim. Cek sambungan internetnya, lalu coba lagi.")
@@ -625,6 +659,12 @@ func (b *bridge) chatSendFile(ctx context.Context, a chatArgs) (any, error) {
 	case whatsmeow.MediaVideo:
 		m.VideoMessage = &waE2E.VideoMessage{URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath), MediaKey: up.MediaKey, FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
 			FileLength: size, Mimetype: proto.String(mime), Caption: caption, ContextInfo: ci}
+		if thumb, err := base64.StdEncoding.DecodeString(a.Thumb); err == nil && isPicture(thumb) && len(thumb) < 60000 {
+			m.VideoMessage.JPEGThumbnail = thumb
+		}
+		if a.Secs > 0 && a.W > 0 && a.H > 0 {
+			m.VideoMessage.Seconds, m.VideoMessage.Width, m.VideoMessage.Height = proto.Uint32(uint32(a.Secs)), proto.Uint32(uint32(a.W)), proto.Uint32(uint32(a.H))
+		}
 	case whatsmeow.MediaAudio:
 		m.AudioMessage = &waE2E.AudioMessage{URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath), MediaKey: up.MediaKey, FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
 			FileLength: size, Mimetype: proto.String(mime), ContextInfo: ci}
@@ -922,7 +962,12 @@ func (x *inbox) usage() any {
 
 // people adalah kontak dan grup untuk memulai chat baru.
 func (x *inbox) people(b *bridge) any {
-	out, had := []chatRow{}, map[string]bool{}
+	out, had, me := []chatRow{}, map[string]bool{}, ""
+	if b != nil {
+		if pn, _ := b.ownIDs(); pn.User != "" {
+			me = pn.ToNonAD().String()
+		}
+	}
 	if rows, err := x.db.Query(`SELECT jid,name FROM chats WHERE name<>'' AND jid<>?`, statusRoom); err == nil {
 		for rows.Next() {
 			var c chatRow
@@ -945,7 +990,7 @@ func (x *inbox) people(b *bridge) any {
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
-	return map[string]any{"people": out}
+	return map[string]any{"people": out, "often": x.often(5), "me": me}
 }
 
 // learnGroups mengambil nama semua grup sekali saat tersambung.
@@ -959,17 +1004,21 @@ func (b *bridge) learnGroups() {
 		return
 	}
 	for _, g := range list {
-		b.view.setCommunity(g)
-		if g.IsParent { // induk komunitas bukan tempat mengobrol
-			continue
-		}
-		b.view.mu.Lock()
-		b.ensure(g.JID.ToNonAD().String(), g.JID)
-		b.view.mu.Unlock()
-		b.view.rename(g.JID, g.Name)
-		b.view.setMembers(g)
-		b.view.setParent(g)
+		b.learnGroup(g)
 	}
+}
+
+func (b *bridge) learnGroup(g *types.GroupInfo) {
+	b.view.setCommunity(g)
+	if g.IsParent { // induk komunitas bukan tempat mengobrol
+		return
+	}
+	b.view.mu.Lock()
+	b.ensure(g.JID.ToNonAD().String(), g.JID)
+	b.view.mu.Unlock()
+	b.view.rename(g.JID, g.Name)
+	b.view.setMembers(g)
+	b.view.setParent(g)
 }
 
 func (x *inbox) rename(j types.JID, name string) {
@@ -1037,6 +1086,9 @@ func (b *bridge) chatEvent(evt any, parse func(types.JID, *webMessage) (*events.
 		if len(v.Index) > 0 && v.Index[0] == appstate.IndexFavorites && v.FavoritesAction != nil {
 			b.favorites(v.FavoritesAction.GetFavorites())
 		}
+		if len(v.Index) > 0 && v.Index[0] == appstate.IndexFavoriteSticker {
+			b.favoriteSticker(v.Index, v.StickerAction, v.GetTimestamp()/1000)
+		}
 	case *events.DeleteForMe:
 		if v.FromFullSync {
 			return
@@ -1077,6 +1129,7 @@ func (b *bridge) history(v *events.HistorySync, parse func(types.JID, *webMessag
 	if asked {
 		b.answered.Add(1)
 	}
+	b.recentStickers(v.Data.GetRecentStickers())
 	total := 0
 	for _, c := range v.Data.GetConversations() {
 		j, err := types.ParseJID(c.GetID())

@@ -86,11 +86,11 @@ func TestTeruskanDanStiker(t *testing.T) {
 
 	// Stiker yang sudah diunduh bisa dikirim lagi, yang kembar cukup satu.
 	sticker := &waE2E.Message{StickerMessage: &waE2E.StickerMessage{DirectPath: proto.String("/s"), Mimetype: proto.String("image/webp"), FileSHA256: []byte("sama")}}
-	var list struct{ Stickers []stickerRow }
+	var list struct{ Chat []stickerRow }
 	for _, id := range []string{"S1", "S2", "S3"} {
 		r.come(sari, sari, id, false, sticker)
 	}
-	if _ = r.call("stickers", nil, &list); len(list.Stickers) != 0 {
+	if _ = r.call("stickers", nil, &list); len(list.Chat) != 0 {
 		t.Fatal("yang belum diunduh tidak ikut", list)
 	}
 	for _, id := range []string{"S1", "S2"} {
@@ -98,10 +98,10 @@ func TestTeruskanDanStiker(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _ = r.call("stickers", nil, &list); len(list.Stickers) != 1 {
+	if _ = r.call("stickers", nil, &list); len(list.Chat) != 1 {
 		t.Fatal(list)
 	}
-	if err := forward(list.Stickers[0].ID, true); err != nil {
+	if err := forward(list.Chat[0].ID, true); err != nil {
 		t.Fatal(err)
 	}
 	if s := r.wa.sent[len(r.wa.sent)-1].StickerMessage; s == nil || s.GetContextInfo().GetIsForwarded() {

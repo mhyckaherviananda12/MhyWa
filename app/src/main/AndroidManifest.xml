@@ -5,8 +5,14 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Untuk pesan suara, baru diminta saat tombol mikrofon ditekan. Foto diambil aplikasi kamera HP, jadi tidak perlu izin kamera. -->
+    <!-- Mikrofon untuk pesan suara dan video, kamera untuk kamera di dalam aplikasi. Baru diminta saat tombolnya ditekan. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Deretan foto terbaru di kamera. Kalau ditolak, deretannya saja yang tidak tampil. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Sengaja tanpa izin POST_NOTIFICATIONS, supaya di Android 13 ke atas layanan sambungan tidak memunculkan notifikasi. -->
@@ -15,6 +21,8 @@
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <application
         android:allowBackup="false"

@@ -10,6 +10,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/chat.css">
+<link rel="stylesheet" href="css/baru.css">
 </head>
 <body>
 <main id="app">
@@ -62,7 +63,7 @@
         <label class="wa-seek" id="chatSeek"><input id="chatFind" type="text" autocomplete="off" placeholder="Cari" aria-label="Cari nama atau nomor"></label>
         <div class="wa-chips" id="chips" role="group" aria-label="Saringan"></div>
         <p class="wa-note" id="chatNote" hidden></p>
-        <div class="wa-cards" id="stories" role="group" aria-label="Status" hidden></div>
+        <div class="wa-stories" id="stories" role="group" aria-label="Status" hidden></div>
         <div id="chatList"></div>
         <div class="wa-set" id="setPane" hidden>
           <div class="me" id="meCard">
@@ -161,14 +162,59 @@
           <button class="wa-ic" id="roomCam" aria-label="Kamera"></button>
           <button class="wa-ic go wa-send" id="chatSend"></button>
         </div>
+        <div class="wa-stick" id="stickers">
+          <div class="stick-grip" id="stickGrip" role="button" aria-label="Tutup panel stiker"><i></i></div>
+          <div class="stick-top">
+            <button class="wa-ic" id="stickLook" aria-label="Cari stiker"></button>
+            <div class="stick-kind" role="group" aria-label="Jenis"><button id="stickGif" aria-label="GIF"><b>GIF</b></button><button id="stickOnly" aria-label="Stiker"></button></div>
+            <button id="stickManage">Kelola</button>
+          </div>
+          <label class="wa-seek" id="stickSeek" hidden><input id="stickFind" type="text" autocomplete="off" placeholder="Nama paket atau emoji" aria-label="Cari stiker"></label>
+          <div class="stick-grid" id="stickGrid"></div>
+          <nav class="stick-tabs" id="stickTabs" aria-label="Kumpulan stiker"></nav>
+        </div>
       </div>
     </div>
+    <div class="wa-hold"></div>
     <div class="wa-view" id="viewer" hidden>
       <div class="wa-bits" id="viewBits"></div>
-      <header class="wa-bar"><button class="wa-ic" id="viewBack" aria-label="Tutup"></button><span id="viewFace"></span><span class="wa-name"><strong id="viewName"></strong><small id="viewTime"></small></span><button class="wa-ic" id="viewSave" aria-label="Simpan ke HP"></button></header>
+      <header class="wa-bar"><button class="wa-ic" id="viewBack" aria-label="Tutup"></button><span id="viewFace"></span><span class="wa-name"><strong id="viewName"></strong><small id="viewTime"></small></span><button class="wa-ic" id="viewTrash" aria-label="Hapus status" hidden></button><button class="wa-ic" id="viewSave" aria-label="Simpan ke HP"></button></header>
       <div class="wa-stage" id="viewStage"></div>
       <p class="wa-cap" id="viewCap"></p>
       <div class="wa-write" id="viewReply"><div class="wa-box" id="viewInput"><div class="wa-type"><textarea id="viewText" rows="1" placeholder="Balas status" aria-label="Balas status"></textarea></div></div><button class="wa-ic go wa-send" id="viewSend" aria-label="Kirim balasan" disabled></button></div>
+    </div>
+    <div class="wa-fresh" id="fresh" hidden>
+      <div class="fresh-dim" id="freshDim"></div>
+      <div class="fresh-leaf" id="freshLeaf" role="dialog" aria-labelledby="freshTitle">
+        <header><button class="wa-ic" id="freshBack" aria-label="Kembali" hidden></button><strong id="freshTitle">Obrolan baru</strong><button class="fresh-next" id="freshNext" hidden>Lanjut</button><button class="wa-ic" id="freshOff" aria-label="Tutup"></button></header>
+        <label class="wa-seek" id="freshSeek"><input id="freshFind" type="text" autocomplete="off" placeholder="Nama atau nomor" aria-label="Cari nama atau nomor"></label>
+        <div class="fresh-picked" id="freshPicked" hidden></div>
+        <div class="fresh-list wa-set" id="freshList"></div>
+        <nav class="fresh-index" id="freshIndex" aria-hidden="true"></nav>
+      </div>
+    </div>
+    <div class="wa-post" id="post" hidden>
+      <header class="wa-bar"><button class="wa-ic" id="postOff" aria-label="Batal"></button><button class="wa-ic" id="postColor" aria-label="Ganti warna"></button></header>
+      <textarea id="postText" rows="1" maxlength="700" placeholder="Tulis status" aria-label="Tulis status"></textarea>
+      <footer><span>Terlihat oleh kontakmu sesuai privasi status di HP utama</span><button class="wa-ic go" id="postSend" aria-label="Kirim status"></button></footer>
+    </div>
+    <div class="wa-cam" id="cam" hidden>
+      <div class="cam-stage"><video id="camLive" muted playsinline autoplay></video><div class="cam-white" id="camWhite" hidden></div>
+        <div class="cam-note" id="camNote" hidden><p>Kameranya belum bisa dibuka. Izinkan kamera untuk MhyWa, atau pakai kamera HP.</p><button id="camOther">Buka kamera HP</button></div>
+      </div>
+      <header class="wa-bar"><button class="wa-ic" id="camOff" aria-label="Tutup kamera"></button><span class="cam-time" id="camTime">0.00</span><button class="wa-ic" id="camNight" aria-label="Mode malam"></button><button class="wa-ic" id="camFlash"></button></header>
+      <div class="cam-low">
+        <div class="cam-looks" id="camLooks" role="group" aria-label="Filter" hidden></div>
+        <button class="cam-pull" id="camPull" aria-label="Buka galeri" hidden><i></i></button>
+        <div class="cam-strip" id="camStrip" role="group" aria-label="Foto terbaru"></div>
+        <div class="cam-keys"><button class="wa-ic big" id="camPick" aria-label="Pilih dari galeri"></button><button class="wa-ic" id="camWand" aria-label="Filter"></button><button class="cam-snap" id="camSnap"><i></i></button><button class="wa-ic" id="camZoom" aria-label="Perbesar"></button><button class="wa-ic big" id="camFlip" aria-label="Balik kamera"></button></div>
+      </div>
+      <div class="cam-modes"><div id="camModes"><button id="camMovie">VIDEO</button><button id="camPhoto">FOTO</button></div></div>
+      <div class="cam-shot" id="camShot" hidden>
+        <div class="cam-view" id="camView"></div>
+        <header class="wa-bar"><button class="wa-ic" id="camBack" aria-label="Ulangi"></button></header>
+        <footer><div class="wa-box"><div class="wa-type"><textarea id="camText" rows="1" placeholder="Tambah keterangan" aria-label="Keterangan"></textarea></div></div><div class="cam-go"><span id="camTo"></span><button class="wa-ic go" id="camSend" aria-label="Kirim"></button></div></footer>
+      </div>
     </div>
     <div class="wa-shade" id="sheet" hidden><div class="wa-sheet" id="sheetBox"></div></div>
   </section>
@@ -179,6 +225,9 @@
 <script src="js/gerak.js"></script>
 <script src="js/glass.js"></script>
 <script src="js/chat.js"></script>
+<script src="js/baru.js"></script>
+<script src="js/stiker.js"></script>
+<script src="js/kamera.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
@@ -41,6 +43,7 @@ CREATE TABLE IF NOT EXISTS chats(
 CREATE TABLE IF NOT EXISTS communities(jid TEXT PRIMARY KEY, name TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS stars(chat TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(chat, id));
 CREATE TABLE IF NOT EXISTS pins(chat TEXT NOT NULL, id TEXT NOT NULL, live INTEGER NOT NULL, at INTEGER NOT NULL, until INTEGER NOT NULL, PRIMARY KEY(chat, id));
+CREATE TABLE IF NOT EXISTS stickers(sum TEXT PRIMARY KEY, raw BLOB NOT NULL, at INTEGER NOT NULL, file TEXT NOT NULL DEFAULT '', find TEXT NOT NULL DEFAULT '', fav INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS favs(chat TEXT PRIMARY KEY, own INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS msgs(
 	n INTEGER PRIMARY KEY, chat TEXT NOT NULL, id TEXT NOT NULL, sender TEXT NOT NULL DEFAULT '', who TEXT NOT NULL DEFAULT '',
@@ -131,6 +134,8 @@ type line struct {
 	saved     func() map[types.JID]types.LocalChatSettings // semua sematan dan arsip yang tercatat
 	resync    func() error                                 // meminta ulang sematan dan arsip dari server
 	pin       func(chat types.JID, on bool) error
+	lookup    func(ctx context.Context, digits string) (types.JID, bool, error)
+	create    func(whatsmeow.ReqCreateGroup) (*types.GroupInfo, error)
 	groups    func() ([]*types.GroupInfo, error)
 	group     func(types.JID) (*types.GroupInfo, error)
 	known     func(chat types.JID) []anchor
@@ -248,7 +253,7 @@ var kindNames = map[string]string{"foto": "Foto", "video": "Video", "gif": "GIF"
 // openLayers membuka bungkus yang tidak dibuka pustakanya saat pesannya dibuat sendiri atau dikutip.
 func openLayers(m *waE2E.Message) *waE2E.Message {
 	m = unwrap(m)
-	for _, f := range []*waE2E.FutureProofMessage{m.GetLottieStickerMessage(), m.GetGroupMentionedMessage(), m.GetBotInvokeMessage(), m.GetPollCreationMessageV4(), m.GetAssociatedChildMessage()} {
+	for _, f := range []*waE2E.FutureProofMessage{m.GetAudioStickerMessage(), m.GetLottieStickerMessage(), m.GetGroupMentionedMessage(), m.GetBotInvokeMessage(), m.GetPollCreationMessageV4(), m.GetAssociatedChildMessage()} {
 		if f.GetMessage() != nil {
 			return unwrap(f.GetMessage())
 		}
@@ -324,6 +329,9 @@ func describe(m *waE2E.Message, once bool) slip {
 		v := proto.Clone(m.StickerMessage).(*waE2E.StickerMessage)
 		v.PngThumbnail, v.ContextInfo = nil, nil
 		keep("stiker", &waE2E.Message{StickerMessage: v}, v.GetMimetype(), v.GetFileLength(), nil)
+		if a := v.GetAudioMessage(); a != nil { // stiker bersuara
+			e.secs = max(1, a.GetSeconds())
+		}
 	case m.LocationMessage != nil:
 		v := m.LocationMessage
 		e.kind, e.name = "lokasi", clip(strings.TrimSpace(v.GetName()+"\n"+v.GetAddress()), 300)
@@ -873,12 +881,12 @@ func (x *inbox) tidy(now time.Time) {
 func (x *inbox) wipe() {
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	for _, t := range []string{"msgs", "chats", "reacts", "faces", "communities", "stars", "favs", "pins"} {
+	for _, t := range []string{"msgs", "chats", "reacts", "faces", "communities", "stars", "favs", "pins", "stickers"} {
 		x.exec(`DELETE FROM ` + t)
 	}
 	x.exec(`VACUUM`)
 	x.early, x.rooms = map[string]int{}, map[string]int64{}
-	for _, d := range []string{"media", "kirim", "foto"} {
+	for _, d := range []string{"media", "kirim", "foto", stickerFolder} {
 		_ = os.RemoveAll(filepath.Join(x.dir, d))
 	}
 	x.changed("")

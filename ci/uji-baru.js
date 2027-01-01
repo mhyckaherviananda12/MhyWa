@@ -1,0 +1,165 @@
+// Obrolan baru, status, kamera, panel stiker, dan layar penuh. Dipanggil dari uji-chat.js.
+const alat = (page, cek, out) => {
+  const a = {
+    wait: ms => new Promise(r => setTimeout(r, ms)),
+    text: sel => page.$eval(sel, e => e.textContent),
+    nilai: (sel, run) => page.$eval(sel, run),
+    klik: sel => page.$eval(sel, e => e.click()),
+    ada: s => page.evaluate(n => window.__calls.some(c => c.includes(n)), s),
+    hilang: sel => page.$eval(sel, e => e.hidden || e.offsetParent === null),
+    foto: nama => page.screenshot({ path: `${out}/${nama}.png` }),
+    jumlah: sel => page.$$eval(sel, l => l.length),
+    ketuk: (sel, isi) => page.$$eval(sel, (l, isi) => l.find(e => e.textContent.includes(isi)).click(), isi)
+  };
+  a.kembali = async () => { const r = await page.evaluate(() => window.onAndroidBack()); await a.wait(430); return r; };
+  a.tahan = async sel => { await page.$eval(sel, e => { e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(), t = { bubbles: true, clientX: b.x + 9, clientY: b.y + 9, pointerId: 5 }; e.dispatchEvent(new PointerEvent('pointerdown', t)); setTimeout(() => e.dispatchEvent(new PointerEvent('pointerup', t)), 560); }); await a.wait(1000); };
+  // Yang benar benar menerima ketukan di titik tengahnya.
+  a.kena = sel => page.$eval(sel, e => { const b = e.getBoundingClientRect(), t = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!t && (e === t || e.contains(t)); });
+  a.mati = () => page.evaluate(() => window.__kamera.every(s => s.getTracks().every(t => t.readyState === 'ended')));
+  return a;
+};
+
+// Di dalam chat yang sedang terbuka.
+exports.ruang = async (page, cek, out) => {
+  const { wait, text, nilai, klik, ada, hilang, foto, jumlah, ketuk, kembali, tahan, kena, mati } = alat(page, cek, out);
+  const bawah = () => nilai('#msgs', e => Math.round(e.scrollHeight - e.scrollTop - e.clientHeight));
+  const dibalik = () => page.evaluate(() => document.querySelector('#msgList .m:last-child').getBoundingClientRect().bottom <= document.querySelector('#roomWrite').getBoundingClientRect().top + 1);
+  await nilai('#msgs', e => { e.scrollTop = e.scrollHeight; }); await wait(200);
+  await klik('#stickerPick'); await wait(700); await foto('hp-stiker');
+  cek('panel stiker terbuka di favorit', await jumlah('#stickGrid button') === 17 && await nilai('#stickTabs button:nth-child(2)', e => e.classList.contains('on')) && await nilai('#stickerPick', e => e.getAttribute('aria-label')) === 'Papan ketik');
+  cek('kolom ketik naik di atas panel, pesan terakhir tetap terlihat', await page.evaluate(() => Math.abs(document.querySelector('#roomWrite').getBoundingClientRect().bottom - document.querySelector('#stickers').getBoundingClientRect().top) < 2) && await bawah() < 5 && await dibalik());
+  cek('stiker lima sebaris dan yang bersuara ada tandanya', await nilai('#stickGrid', e => getComputedStyle(e).gridTemplateColumns.split(' ').length) === 5 && await jumlah('#stickGrid .loud') === 4);
+  cek('stiker yang belum ada diunduh saat terlihat', await ada('chat stickerFile {"id":"f9"') && await nilai('#stickGrid button:nth-child(10) img', e => e.naturalWidth > 0));
+  cek('stiker bisa disentuh', await kena('#stickGrid button:nth-child(2)'));
+  await klik('#stickGrid button:nth-child(2)'); await wait(900);
+  cek('stiker terkirim dan panelnya tetap terbuka', await ada('chat sendSticker {"id":"f1"') && await nilai('#msgList .m:last-child', e => !!e.querySelector('.wa-pic.st .loud')) && !(await hilang('#stickers')) && await dibalik());
+  await klik('#msgList .m:last-child .wa-pic'); await wait(200);
+  cek('stiker bersuara di chat bisa didengarkan', await ada('chat stickerSound {"chat":"12036@g.us"'));
+  await klik('#stickLook'); await wait(100); await page.type('#stickFind', 'kucing'); await wait(200);
+  cek('stiker bisa dicari', await jumlah('#stickGrid button') === 1);
+  await klik('#stickLook'); await wait(100);
+  await tahan('#stickGrid button:nth-child(5)'); await foto('hp-stiker-tahan');
+  cek('tahan stiker membuka pilihannya', await text('#sheetBox') === 'Hapus dari favorit');
+  await klik('#sheetBox button'); await wait(900);
+  cek('stiker keluar dari favorit', await ada('chat favSticker {"id":"f4"') && await jumlah('#stickGrid button') === 16);
+  await klik('#stickTabs button:nth-child(1)'); await wait(250);
+  await klik('#stickManage'); await wait(100); await foto('hp-stiker-kelola');
+  await klik('#stickGrid button'); await wait(500);
+  cek('kelola mengeluarkan dari terakhir dipakai', await ada('chat dropSticker {"id":"f1"') || console.log(await page.evaluate(() => window.__calls.slice(-6))));
+  await klik('#stickManage'); await klik('#stickTabs .plus'); await wait(1100);
+  cek('foto dijadikan stiker favorit', await ada('hasil image/webp true') && await ada('chat makeSticker') && await jumlah('#stickGrid button') === 17);
+  await klik('#stickGif'); await wait(200);
+  cek('GIF punya bagian sendiri', await jumlah('#stickGrid video') === 1 && await hilang('#stickTabs'));
+  await klik('#stickOnly');
+  cek('kembali menutup panel stiker dulu', await kembali() && await hilang('#stickers') && !(await hilang('#roomBox')) && await nilai('#stickerPick', e => e.getAttribute('aria-label')) === 'Stiker');
+  await klik('#stickerPick'); await wait(500); await nilai('#chatText', e => e.focus()); await wait(300);
+  cek('mengetuk kolom ketik mengganti panel dengan papan ketik', await hilang('#stickers') && await dibalik());
+  await nilai('#chatText', e => e.blur());
+
+  await klik('#roomCam'); await wait(900); await foto('hp-kamera');
+  cek('kamera terbuka di dalam aplikasi', !(await hilang('#cam')) && await ada('kamera {"ideal":"environment"} suara false') && await nilai('#camLive', e => e.videoWidth === 1280 && !e.paused) && await jumlah('#camStrip img') === 6);
+  cek('tombol kamera bisa disentuh', await kena('#camSnap') && await kena('#camOff') && await kena('#camFlash') && await kena('#camStrip button') && await kena('#camMovie'));
+  cek('tulisan FOTO di tengah', await page.evaluate(() => { const b = document.querySelector('#camPhoto').getBoundingClientRect(); return Math.abs(b.x + b.width / 2 - innerWidth / 2) < 2; }));
+  await klik('#camFlash'); await klik('#camZoom'); await klik('#camNight'); await klik('#camWand'); await wait(100); await klik('#camLooks button:nth-child(2)'); await wait(200); await foto('hp-kamera-filter');
+  cek('zoom, mode malam, dan filter terlihat langsung', await text('#camZoom') === '2×' && await nilai('#camLive', e => e.style.filter.includes('sepia') && e.style.filter.includes('brightness(1.45)') && e.style.transform === 'scale(2, 2)'));
+  await klik('#camFlip'); await wait(500);
+  cek('kamera bisa dibalik', await ada('kamera {"ideal":"user"}') && await nilai('#camLive', e => e.style.transform === 'scale(-1, 1)'));
+  await klik('#camSnap'); await wait(900);
+  cek('hasil foto dilihat dulu dan kameranya mati', !(await hilang('#camShot')) && await nilai('#camView img', e => e.naturalWidth > 300) && await text('#camTo') === 'Kelas Mekatronika E1' && await mati());
+  await foto('hp-kamera-hasil');
+  await page.type('#camText', 'dari kamera'); await klik('#camSend'); await wait(1300);
+  cek('foto kamera terkirim dengan keterangannya', await hilang('#cam') && await ada('hasil image/jpeg true') && await ada('chat sendFile {"chat":"12036@g.us","text":"dari kamera"') && await nilai('#msgList .m:last-child', e => e.textContent.includes('dari kamera')));
+  await klik('#roomCam'); await wait(600); await klik('#camMovie'); await wait(500);
+  const mp4 = await page.evaluate(() => ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'].some(t => MediaRecorder.isTypeSupported(t)));
+  await klik('#camSnap'); await wait(1500); await foto('hp-kamera-video');
+  if (mp4) { cek('video direkam di dalam aplikasi', /^0.0[12]$/.test(await text('#camTime')) && await nilai('#cam', e => e.classList.contains('busy'))); await klik('#camSnap'); await wait(900); }
+  else cek('tanpa MP4, kamera HP yang dipinjam', await ada('video HP'));
+  cek('hasil video bisa dilihat', !(await hilang('#camShot')) && await jumlah('#camView video') === 1);
+  cek('kembali dari hasil ke kamera, lalu ke chat', await kembali() && await hilang('#camShot') && !(await hilang('#cam')) && await kembali() && await hilang('#cam') && !(await hilang('#roomBox')) && await mati());
+  await page.evaluate(() => { window.__tolak = true; }); await klik('#roomCam'); await wait(600); await foto('hp-kamera-ditolak');
+  cek('kamera yang ditolak menawarkan kamera HP', !(await hilang('#camNote')));
+  await klik('#camOther'); await wait(300);
+  cek('foto dari kamera HP masuk ke halaman yang sama', !(await hilang('#camShot')));
+  await kembali(); await kembali(); await page.evaluate(() => { window.__tolak = false; });
+  cek('sesudah kamera, chatnya bisa dipakai lagi', await hilang('#cam') && await kena('#roomCam') && !(await nilai('#tabChat', e => e.classList.contains('covered'))));
+};
+
+// Di tab Pembaruan.
+exports.status = async (page, cek, out) => {
+  const { wait, text, klik, nilai, ada, hilang, foto, jumlah, kembali, mati, ketuk, kena } = alat(page, cek, out);
+  cek('ajakan menambah status', await text('.wa-mine .wa-story') === 'Status sayaTambah status' && await jumlah('.wa-mine > .wa-ic') === 2);
+  await page.type('#chatFind', 'raka'); await wait(200); await foto('hp-status-cari');
+  cek('status bisa dicari', await jumlah('#stories .wa-story') === 1 && (await text('#stories')).includes('Raka') && !(await nilai('#chatSide', e => e.classList.contains('finding'))));
+  await nilai('#chatFind', e => { e.value = ''; e.oninput(); e.blur(); });
+  await klik('.wa-mine > .wa-ic:last-child'); await wait(600);
+  const warna = () => nilai('#post', e => getComputedStyle(e).backgroundColor), awal = await warna();
+  await page.type('#postText', 'Semangat kuliahnya'); await klik('#postColor'); await wait(400); await foto('hp-status-tulis');
+  cek('warna status tulisan bisa diganti', await warna() !== awal && !(await nilai('#postSend', e => e.disabled)));
+  await klik('#postSend'); await wait(900);
+  cek('status tulisan terkirim', await ada('chat postStatus {"text":"Semangat kuliahnya"') && await hilang('#post') && /^Status saya(Baru saja|\dm lalu)$/.test(await text('.wa-mine .wa-story .wa-name')));
+  await klik('.wa-mine > .wa-ic'); await wait(700); await klik('#camSnap'); await wait(800);
+  cek('foto untuk status', await text('#camTo') === 'Status saya');
+  await klik('#camSend'); await wait(1000);
+  cek('foto terkirim ke status', await ada('chat sendFile {"chat":"status"') && await jumlah('.wa-mine .segs circle') === 2 && await mati());
+  await foto('hp-status-saya');
+  await klik('.wa-mine .wa-story'); await wait(500);
+  cek('status sendiri terbuka', !(await hilang('#viewer')) && !(await hilang('#viewTrash')));
+  await klik('#viewTrash'); await wait(500); await foto('hp-status-hapus'); await klik('#sheetBox .danger'); await wait(1200);
+  cek('status sendiri bisa dihapus', await ada('chat revoke {"chat":"status"') && await jumlah('.wa-mine .segs circle') === 1);
+  if (!(await hilang('#viewer'))) await kembali();
+  await wait(300);
+  cek('daftar status bisa disentuh lagi', await hilang('#viewer') && await kena('.wa-mine > .wa-ic'));
+};
+
+// Di daftar chat.
+exports.daftar = async (page, cek, out) => {
+  const { wait, text, klik, nilai, ada, hilang, foto, jumlah, kembali, ketuk, kena } = alat(page, cek, out);
+  const tulis = async teks => { await nilai('#freshFind', e => { e.value = ''; }); await page.type('#freshFind', teks); await wait(150); };
+  await page.evaluate(() => { window.__banyak = 'Adit,Agus,Bima,Citra,Dewa,Eka,Fajar,Gita,Hana,Indra,Joko,Kiki,Lala,Mega,Nina,Oki,Putri,Qori,Rizal,Umar,Vina,Wawan,Yusuf,Zaki,99 Motor'.split(',').map((name, i) => ({ id: '62877' + i + '@s.whatsapp.net', name })); });
+  await klik('#chatNew'); await wait(900); await foto('hp-obrolan-baru');
+  cek('lembar Obrolan baru', !(await hilang('#fresh')) && await page.$$eval('#freshList h4', l => l.slice(0, 4).map(e => e.textContent).join()) === 'Sering dihubungi,Kontak di WhatsApp,A,B' && await text('#freshList section:nth-child(1)') === 'Grup baruKomunitas baruKumpulkan grup berdasarkan topik');
+  cek('sering dihubungi dan catatan sendiri', await text('#freshList section:nth-child(2) .card') === 'Raka PratamaSari Dewi' && await text('#freshList section:nth-child(3) .card') === 'Akun Contoh (Anda)Catatan saya' && await jumlah('#freshList h4') === 28);
+  cek('tombolnya bisa disentuh', await kena('#freshOff') && await kena('#freshList .wa-pal') && await kena('#freshIndex span:nth-child(5)'));
+  await nilai('#freshIndex', e => { const b = e.getBoundingClientRect(); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, buttons: 1, clientX: b.x + 5, clientY: b.y + 6 + (b.height - 12) * 12.5 / 27 })); }); await wait(300);
+  cek('huruf di samping melompat ke kontaknya', await page.$$eval('#freshList h4', l => { const e = l.find(x => x.textContent === 'M'), b = e.getBoundingClientRect(), a = document.querySelector('#freshList').getBoundingClientRect(); return b.top >= a.top - 2 && b.top < a.top + 60; }));
+  await foto('hp-obrolan-huruf');
+  await tulis('gi');
+  cek('kontak bisa dicari', await text('#freshList') === 'Gita' && await hilang('#freshIndex'));
+  await tulis('0812 0000 999');
+  cek('nomor yang belum disimpan bisa dituju', (await text('#freshList')).includes('+6281200009'));
+  await klik('#freshList .wa-pal'); await wait(300);
+  cek('nomor yang tidak terdaftar diberitahukan', await ada('toast Nomor ini tidak terdaftar') && !(await hilang('#fresh')));
+  await tulis('0899 1234 567'); await klik('#freshList .wa-pal'); await wait(1000);
+  cek('chat ke nomor baru terbuka', await hilang('#fresh') && await text('#roomName') === '+62 899-9');
+  await kembali(); await wait(200);
+  await klik('#chatNew'); await wait(700); await ketuk('#freshList .wa-pal', 'Grup baru'); await wait(400);
+  cek('grup baru memilih anggota dulu', await text('#freshTitle') === 'Tambah anggota' && await nilai('#freshNext', e => e.disabled) && !(await text('#freshList')).includes('Komunitas baru'));
+  await ketuk('#freshList .wa-pal', 'Adit'); await ketuk('#freshList .wa-pal', 'Raka Pratama'); await wait(200); await foto('hp-grup-anggota');
+  cek('anggota terpilih tampil di atas', await jumlah('#freshPicked button') === 2 && await page.$$eval('#freshList .wa-pal.on', l => l.length) === 2);
+  await klik('#freshNext'); await wait(500); await page.type('#freshName', 'Kelompok PLC'); await wait(100); await foto('hp-grup-nama');
+  cek('kembali dari nama grup ke anggota', await kembali() && await text('#freshTitle') === 'Tambah anggota' && await jumlah('#freshPicked button') === 2);
+  await klik('#freshNext'); await wait(500); await page.type('#freshName', 'Kelompok PLC'); await klik('#freshNext'); await wait(1100);
+  cek('grup dibuat lalu terbuka', await page.evaluate(() => window.__calls.some(c => c.startsWith('chat createGroup {"name":"Kelompok PLC","parent":false,"members":["628770@s.whatsapp.net","628333@s.whatsapp.net"]'))) && await text('#roomName') === 'Kelompok PLC' && await hilang('#fresh'));
+  await kembali(); await wait(200);
+  await klik('#chatNew'); await wait(700); await ketuk('#freshList .wa-pal', 'Komunitas baru'); await wait(500); await foto('hp-komunitas-baru');
+  cek('kembali dari komunitas ke Obrolan baru, lalu ke daftar', await kembali() && await text('#freshTitle') === 'Obrolan baru' && await kembali() && await hilang('#fresh') && await kena('#chatNew'));
+  await klik('#chatNew'); await wait(40); await page.evaluate(() => window.onAndroidBack()); await wait(30); await klik('#chatNew'); await wait(1000);
+  cek('lembar yang ditutup lalu dibuka cepat tetap rapi', !(await hilang('#fresh')) && await jumlah('#freshList h4') === 28 && await nilai('#freshLeaf', e => e.getAnimations().length) === 0);
+  await klik('#freshOff'); await wait(500);
+
+  // Layar penuh, bagian atas dan bawah tidak tertutup jam dan tombol navigasi.
+  await page.evaluate(() => window.onEdges('40,0,24,0')); await wait(300); await foto('hp-tepi-daftar');
+  const aman = (atas, bawah) => page.evaluate((atas, bawah) => { const s = screen.width / innerWidth, r = q => document.querySelector(q).getBoundingClientRect(); return r(atas).top * s >= 40 && r(bawah).bottom * s <= innerHeight * s - 24; }, atas, bawah);
+  cek('daftar tidak tertutup jam dan navigasi', await aman('#chatMore', '#chatFilter'));
+  await klik('#chatList .wa-row[data-id="12036@g.us"]'); await wait(800); await foto('hp-tepi-ruang');
+  cek('isi chat tidak tertutup jam dan navigasi', await aman('#roomBack', '#chatText'));
+  await klik('#stickerPick'); await wait(600); await foto('hp-tepi-stiker');
+  cek('panel stiker tidak tertutup navigasi', await aman('#roomBack', '#stickTabs button'));
+  await klik('#roomCam'); await wait(700); await foto('hp-tepi-kamera');
+  cek('kamera tidak tertutup jam dan navigasi', await aman('#camOff', '#camPhoto'));
+  await kembali(); await kembali();
+  await kembali(); await klik('#chatNew'); await wait(700);
+  cek('Obrolan baru tidak tertutup jam', await aman('#freshLeaf', '#freshFind')); await foto('hp-tepi-baru');
+  await klik('#freshOff'); await wait(500);
+  await page.evaluate(() => { window.__banyak = []; window.onEdges('0,0,0,0'); }); await wait(200);
+};

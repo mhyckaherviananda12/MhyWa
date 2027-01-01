@@ -127,6 +127,7 @@ func (b *bridge) learnSettings() {
 	_ = x.db.QueryRow(`SELECT COUNT(*) FROM chats WHERE at>0`).Scan(&had)
 	if had == 0 { // baru ditautkan, tandanya ikut datang sendiri
 		x.setMeta("sematan", "1")
+		x.setMeta("stiker", "1")
 		return
 	}
 	pinned := func(all map[types.JID]types.LocalChatSettings) (n int) {

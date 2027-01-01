@@ -21,5 +21,10 @@ final class Prefs {
 
     static void setConfig(Context c, String json) { of(c).edit().putString("config", json).apply(); }
 
+    /** Izin foto terbaru sudah pernah ditanyakan, jadi tidak ditanyakan terus. */
+    static boolean askedGallery(Context c) { return of(c).getBoolean("askedGallery", false); }
+
+    static void setAskedGallery(Context c) { of(c).edit().putBoolean("askedGallery", true).apply(); }
+
     private Prefs() { }
 }

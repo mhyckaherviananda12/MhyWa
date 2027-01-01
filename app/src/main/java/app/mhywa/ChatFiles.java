@@ -59,19 +59,24 @@ public class ChatFiles extends ContentProvider {
             f = file(engine, name);
             mime = mimeOf(name);
         } else if (path.startsWith("/kirim/")) {
-            String name = path.substring(7);
+            boolean video = path.startsWith("/kirim/v/");
+            String name = path.substring(video ? 9 : 7);
             if (name.matches(ATTACH)) f = new File(new File(engine, "kirim"), name);
-            mime = "image/*";
+            mime = video ? "video/mp4" : "image/*";
         } else if (path.startsWith("/foto/")) {
             String name = path.substring(6);
             if (name.matches("[0-9a-f]{32}\\.jpg")) f = new File(new File(engine, "foto"), name);
             mime = "image/jpeg";
+        } else if (path.startsWith("/stiker/")) {
+            String name = path.substring(8);
+            if (name.matches("[0-9a-f]{32}\\.webp")) f = new File(new File(engine, "stiker"), name);
+            mime = "image/webp";
         } else {
             return null;
         }
         Map<String, String> headers = new HashMap<>();
         // Nama berkas foto profil berganti setiap fotonya berganti, jadi aman diingat halaman.
-        headers.put("Cache-Control", path.startsWith("/foto/") ? "max-age=604800, immutable" : "no-store");
+        headers.put("Cache-Control", path.startsWith("/foto/") || path.startsWith("/stiker/") ? "max-age=604800, immutable" : "no-store");
         headers.put("X-Content-Type-Options", "nosniff");
         if (f == null || !f.isFile() || mime == null || !mime.matches("(image|audio|video)/.*") || mime.contains("svg")) return empty(404, "Not Found", headers);
         try {
@@ -164,6 +169,19 @@ public class ChatFiles extends ContentProvider {
         File f = new File(folder, UUID.randomUUID().toString());
         if (!f.createNewFile()) throw new IOException("Penyimpanan HP penuh");
         return f;
+    }
+
+    /** Berkas di folder kirim yang masih ditambah isinya. */
+    static File waiting(File engine, String id) {
+        File f = new File(new File(engine, "kirim"), id);
+        return id.matches(ATTACH) && f.isFile() ? f : null;
+    }
+
+    /** Hasil kamera di dalam aplikasi, dikirim halaman sedikit demi sedikit. */
+    static String shot(File f, String mime) throws Exception {
+        if (f.length() == 0) throw new IOException("Hasilnya kosong, coba lagi");
+        if (mime.startsWith("video/")) { Gallery.settle(f); return ready(f, "Video kamera.mp4", "video/mp4"); }
+        return ready(f, mime.equals("image/webp") ? "Stiker.webp" : "Foto kamera.jpg", mime);
     }
 
     /** Alamat yang boleh diisi aplikasi kamera, hanya untuk satu berkas itu. */

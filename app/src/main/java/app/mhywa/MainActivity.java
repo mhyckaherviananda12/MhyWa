@@ -11,6 +11,8 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.graphics.Color;
+import android.graphics.Insets;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -21,14 +23,21 @@ import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
+import android.util.Base64;
 import android.view.Display;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import org.json.JSONObject;
@@ -36,10 +45,13 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -60,6 +72,9 @@ public class MainActivity extends Activity {
     private static final int REQ_SAVE_MEDIA = 3002;
     private static final int REQ_CAMERA = 3003;
     private static final int REQ_MIC = 3004;
+    private static final int REQ_LIVE = 3005;     // kamera dan mikrofon untuk halaman
+    private static final int REQ_GALLERY = 3006;
+    private static final int REQ_MOVIE = 3007;
     private static final long MAX_ATTACH = 64L * 1024 * 1024;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -72,6 +87,9 @@ public class MainActivity extends Activity {
     private Recorder recorder;
 
     private WebView web;
+    private FrameLayout frame;
+    private PermissionRequest live;  // permintaan kamera dari halaman yang menunggu izinnya
+    private volatile String edges = "0,0,0,0";
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -82,7 +100,11 @@ public class MainActivity extends Activity {
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
         web.setBackgroundColor(getResources().getColor(R.color.latar, getTheme()));
-        setContentView(web);
+        frame = new FrameLayout(this);
+        frame.setBackgroundColor(getResources().getColor(R.color.latar, getTheme()));
+        frame.addView(web);
+        setContentView(frame);
+        fullScreen();
         smooth();
 
         WebSettings s = web.getSettings();
@@ -104,6 +126,7 @@ public class MainActivity extends Activity {
                 Uri u = request.getUrl();
                 if (!HOST.equals(u.getHost())) return null;
                 WebResourceResponse media = ChatFiles.serve(LinkService.folder(MainActivity.this), u.getPath(), request.getRequestHeaders());
+                if (media == null) media = Gallery.serve(MainActivity.this, u.getPath());
                 return media != null ? media : serveAsset(u);
             }
 
@@ -116,8 +139,72 @@ public class MainActivity extends Activity {
             }
         });
 
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest r) { ui.post(() -> allowLive(r)); }
+        });
+
         web.loadUrl(START_URL);
         if (Prefs.enabled(this)) LinkService.start(this);
+    }
+
+    /**
+     * Isi halaman tembus sampai belakang jam dan tombol navigasi, tapi keduanya tetap tampil. Lebarnya dikirim ke halaman
+     * supaya tombol dan tulisannya tidak tertutup. Saat papan ketik muncul, halamannya yang memendek.
+     */
+    @SuppressWarnings("deprecation")
+    private void fullScreen() {
+        Window w = getWindow();
+        w.setStatusBarColor(Color.TRANSPARENT);
+        w.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams p = w.getAttributes();
+            p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            w.setAttributes(p);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            w.setStatusBarContrastEnforced(false);
+            w.setNavigationBarContrastEnforced(false);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) w.setDecorFitsSystemWindows(false);
+        else w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        frame.setOnApplyWindowInsetsListener((v, in) -> {
+            int top, bottom, left, right, keys;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Insets bars = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                top = bars.top; bottom = bars.bottom; left = bars.left; right = bars.right;
+                keys = in.getInsets(WindowInsets.Type.ime()).bottom;
+            } else {
+                top = in.getSystemWindowInsetTop(); bottom = in.getSystemWindowInsetBottom(); left = in.getSystemWindowInsetLeft(); right = in.getSystemWindowInsetRight();
+                keys = bottom > 160 * getResources().getDisplayMetrics().density ? bottom : 0;
+            }
+            if (keys > 0) bottom = 0;
+            frame.setPadding(0, 0, 0, keys);
+            float d = getResources().getDisplayMetrics().density;
+            String now = Math.round(top / d) + "," + Math.round(right / d) + "," + Math.round(bottom / d) + "," + Math.round(left / d);
+            if (!now.equals(edges)) {
+                edges = now;
+                callJs("window.onEdges && window.onEdges('" + now + "')");
+            }
+            return in;
+        });
+    }
+
+    /* ---------------- Kamera halaman ---------------- */
+
+    /** Kamera dan mikrofon hanya untuk halaman aplikasi ini sendiri, dan hanya kalau izinnya sudah diberikan. */
+    private void allowLive(PermissionRequest r) {
+        if (r.getOrigin() == null || !HOST.equals(r.getOrigin().getHost())) { r.deny(); return; }
+        List<String> missing = new ArrayList<>();
+        for (String want : r.getResources()) {
+            String p = PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(want) ? android.Manifest.permission.CAMERA
+                    : PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(want) ? android.Manifest.permission.RECORD_AUDIO : null;
+            if (p == null) { r.deny(); return; }
+            if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) missing.add(p);
+        }
+        if (missing.isEmpty()) { r.grant(r.getResources()); return; }
+        if (live != null) live.deny();
+        live = r;
+        requestPermissions(missing.toArray(new String[0]), REQ_LIVE);
     }
 
     /** Minta layar memakai kecepatan tertingginya, misalnya 120 Hz, supaya gerakannya halus. Sistem tetap boleh menolak saat hemat daya. */
@@ -180,6 +267,14 @@ public class MainActivity extends Activity {
             attach(() -> ChatFiles.photo(f));
             return;
         }
+        if (req == REQ_MOVIE) {
+            final File f = shot;
+            shot = null;
+            if (f == null) return;
+            if (res != RESULT_OK) { f.delete(); return; }
+            attach(() -> ChatFiles.shot(f, "video/mp4"));
+            return;
+        }
         if (res != RESULT_OK || data == null || data.getData() == null) return;
         final Uri u = data.getData();
         if (req == REQ_ATTACH) {
@@ -208,6 +303,13 @@ public class MainActivity extends Activity {
                 err = e instanceof IOException && e.getMessage() != null ? e.getMessage() : "Berkas itu tidak bisa dibaca";
             }
             final String js = "window.onAttach && window.onAttach(" + JSONObject.quote(err) + "," + json + ")";
+            ui.post(() -> callJs(js));
+        });
+    }
+
+    private void sendRecent() {
+        io.execute(() -> {
+            final String js = "window.onRecent && window.onRecent(" + Gallery.recent(this) + ")";
             ui.post(() -> callJs(js));
         });
     }
@@ -248,6 +350,15 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
+        if (code == REQ_LIVE) {
+            PermissionRequest r = live;
+            live = null;
+            if (r == null) return;
+            for (int g : results) if (g != PackageManager.PERMISSION_GRANTED) { r.deny(); return; }
+            if (results.length == 0) r.deny(); else r.grant(r.getResources());
+            return;
+        }
+        if (code == REQ_GALLERY) { sendRecent(); return; }
         if (code != REQ_MIC) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) record();
         else recordFailed("Izin mikrofon belum diberikan. Nyalakan di Info aplikasi MhyWa.");
@@ -449,6 +560,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String mediaBase() { return "/media/"; }
         @JavascriptInterface public String attachBase() { return "/kirim/"; }
         @JavascriptInterface public String faceBase() { return "/foto/"; }
+        @JavascriptInterface public String stickerBase() { return "/stiker/"; }
+        @JavascriptInterface public String galleryBase() { return "/galeri/"; }
 
         /** Jalankan satu permintaan. Hasil lewat window.onChatCall(id, galat, isi). */
         @JavascriptInterface public void chatCall(int id, String method, String args) {
@@ -474,21 +587,79 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** Ambil foto dengan aplikasi kamera HP. Hasilnya sama dengan pickAttach. */
-        @JavascriptInterface public void takePhoto() {
+        /** Jarak dari tepi layar yang tertutup jam, kamera depan, dan tombol navigasi. Atas, kanan, bawah, kiri. */
+        @JavascriptInterface public String edges() { return edges; }
+
+        /** Pilih foto atau video dari galeri HP. */
+        @JavascriptInterface public void pickGallery() {
             ui.post(() -> {
-                try {
-                    shot = ChatFiles.blank(LinkService.folder(MainActivity.this));
-                    Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                    Uri to = ChatFiles.fillable(shot);
-                    i.putExtra(MediaStore.EXTRA_OUTPUT, to);
-                    i.setClipData(ClipData.newRawUri("", to));
-                    i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivityForResult(i, REQ_CAMERA);
-                } catch (Exception e) {
-                    MainActivity.this.toast("Kameranya tidak bisa dibuka");
-                }
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+                pick(i, REQ_ATTACH);
             });
+        }
+
+        /** Foto terbaru untuk deretan di kamera. Izinnya ditanyakan sekali saja. Hasil lewat window.onRecent(daftar). */
+        @JavascriptInterface public void recent() {
+            ui.post(() -> {
+                if (Gallery.allowed(MainActivity.this) || Prefs.askedGallery(MainActivity.this)) { sendRecent(); return; }
+                Prefs.setAskedGallery(MainActivity.this);
+                requestPermissions(Gallery.wanted(), REQ_GALLERY);
+            });
+        }
+
+        /** Pakai satu foto atau video dari deretan itu. Hasilnya sama dengan pickAttach. */
+        @JavascriptInterface public void useRecent(String id, boolean video) {
+            if (!id.matches("[0-9]{1,18}")) return;
+            final Uri u = Gallery.item(Long.parseLong(id), video);
+            ui.post(() -> attach(() -> ChatFiles.take(MainActivity.this, LinkService.folder(MainActivity.this), u, nameOf(u), MAX_ATTACH)));
+        }
+
+        /**
+         * Terima hasil kamera halaman. Potongan pertama memakai id kosong dan mendapat id berkasnya. Potongan terakhir
+         * dijawab lewat window.onShot(galat, {file, name, mime, size}).
+         */
+        @JavascriptInterface public String shot(String id, String part, boolean last, String mime) {
+            try {
+                final File f = id.isEmpty() ? ChatFiles.blank(LinkService.folder(MainActivity.this)) : ChatFiles.waiting(LinkService.folder(MainActivity.this), id);
+                if (f == null || f.length() > MAX_ATTACH) return "";
+                try (FileOutputStream o = new FileOutputStream(f, true)) { o.write(Base64.decode(part, Base64.DEFAULT)); }
+                if (last) io.execute(() -> {
+                    String err = "", json = "null";
+                    try { json = ChatFiles.shot(f, mime); } catch (Exception e) { err = e instanceof IOException && e.getMessage() != null ? e.getMessage() : "Hasilnya tidak bisa disimpan"; }
+                    final String js = "window.onShot && window.onShot(" + JSONObject.quote(err) + "," + json + ")";
+                    ui.post(() -> callJs(js));
+                });
+                return f.getName();
+            } catch (Exception e) { return ""; }
+        }
+
+        /** Rekam video dengan aplikasi kamera HP, untuk HP yang halamannya belum bisa merekam MP4. */
+        @JavascriptInterface public void takeVideo() { ui.post(() -> borrow(MediaStore.ACTION_VIDEO_CAPTURE, REQ_MOVIE)); }
+
+        /** Ambil foto dengan aplikasi kamera HP. Hasilnya sama dengan pickAttach. */
+        @JavascriptInterface public void takePhoto() { ui.post(() -> borrow(MediaStore.ACTION_IMAGE_CAPTURE, REQ_CAMERA)); }
+
+        private void borrow(String action, int request) {
+            // Aplikasi yang menyebut izin kamera wajib memilikinya dulu sebelum meminjam aplikasi kamera lain.
+            if (checkSelfPermission(android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.CAMERA}, REQ_LIVE);
+                MainActivity.this.toast("Izinkan kameranya, lalu ketuk sekali lagi");
+                return;
+            }
+            try {
+                shot = ChatFiles.blank(LinkService.folder(MainActivity.this));
+                Intent i = new Intent(action);
+                Uri to = ChatFiles.fillable(shot);
+                i.putExtra(MediaStore.EXTRA_OUTPUT, to);
+                i.setClipData(ClipData.newRawUri("", to));
+                i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(i, request);
+            } catch (Exception e) {
+                MainActivity.this.toast("Kameranya tidak bisa dibuka");
+            }
         }
 
         /** Rekam pesan suara. Kabarnya lewat window.onRecord(keadaan, ...). */

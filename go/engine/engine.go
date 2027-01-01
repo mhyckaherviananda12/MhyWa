@@ -169,6 +169,26 @@ func lineOf(cli *whatsmeow.Client, x *inbox) *line {
 			defer cancel()
 			return cli.SendAppState(ctx, appstate.BuildPin(chat, on))
 		},
+		lookup: func(ctx context.Context, digits string) (types.JID, bool, error) {
+			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			defer cancel()
+			list, err := cli.IsOnWhatsApp(ctx, []string{"+" + digits})
+			if err != nil || len(list) == 0 {
+				return types.EmptyJID, false, err
+			}
+			if pn := list[0].PhoneNumber; pn.User != "" {
+				return pn, list[0].IsIn, nil
+			}
+			if list[0].JID.Server == types.DefaultUserServer {
+				return list[0].JID, list[0].IsIn, nil
+			}
+			return types.NewJID(digits, types.DefaultUserServer), list[0].IsIn, nil
+		},
+		create: func(req whatsmeow.ReqCreateGroup) (*types.GroupInfo, error) {
+			ctx, cancel := context.WithTimeout(bg, time.Minute)
+			defer cancel()
+			return cli.CreateGroup(ctx, req)
+		},
 		groups: func() ([]*types.GroupInfo, error) {
 			ctx, cancel := context.WithTimeout(bg, time.Minute)
 			defer cancel()

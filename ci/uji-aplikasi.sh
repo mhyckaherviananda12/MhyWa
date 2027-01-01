@@ -43,19 +43,26 @@ layanan && gagal "berhenti sendiri kalau belum ditautkan" || lulus "berhenti sen
 # 4. Chat lama dibaca saat sambungannya mati. Isinya contoh karangan yang ditaruh langsung ke penyimpanan.
 SUARA=0123456789abcdef0123456789abcdef.ogg
 FOTO=fedcba9876543210fedcba9876543210.png
+REKAMAN=0011223344556677889900aabbccddee.mp4
 adb shell am force-stop $PKG
-adb push ci/chat.sql ci/contoh/suara.ogg ci/contoh/foto.png /data/local/tmp/ >/dev/null 2>&1
-adb shell chmod 644 /data/local/tmp/chat.sql /data/local/tmp/suara.ogg /data/local/tmp/foto.png
+adb push ci/chat.sql ci/contoh/suara.ogg ci/contoh/foto.png ci/contoh/stiker.webp ci/contoh/rekaman.mp4 /data/local/tmp/ >/dev/null 2>&1
+adb shell chmod 644 /data/local/tmp/chat.sql /data/local/tmp/suara.ogg /data/local/tmp/foto.png /data/local/tmp/stiker.webp /data/local/tmp/rekaman.mp4
 adb shell "cat /data/local/tmp/chat.sql | run-as $PKG sqlite3 files/engine/chat.db" 2>&1 | head -3
 adb shell "cat /data/local/tmp/suara.ogg | run-as $PKG sh -c 'mkdir -p files/engine/media files/engine/foto && cat > files/engine/media/$SUARA'"
 adb shell "cat /data/local/tmp/foto.png | run-as $PKG sh -c 'cat > files/engine/media/$FOTO'"
 adb shell "cat /data/local/tmp/foto.png | run-as $PKG sh -c 'cat > files/engine/foto/00112233445566778899aabbccddeeff.jpg'"
+adb shell "cat /data/local/tmp/stiker.webp | run-as $PKG sh -c 'mkdir -p files/engine/stiker && cat > files/engine/stiker/a0a1a2a3a4a5a6a7a8a9b0b1b2b3b4b5.webp'"
+adb shell "cat /data/local/tmp/rekaman.mp4 | run-as $PKG sh -c 'cat > files/engine/media/$REKAMAN'"
 adb shell "echo '<map><boolean name=\"paired\" value=\"true\" /><boolean name=\"enabled\" value=\"false\" /></map>' | run-as $PKG sh -c 'cat > shared_prefs/mhywa.xml'"
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8; ke_aplikasi; sambung_devtools
 tunggu_js "document.querySelectorAll('#chatList .wa-row').length > 0" 20 >/dev/null
 periksa "langsung ke daftar chat" "document.querySelectorAll('#chatList .wa-row').length + ' ' + document.querySelector('#chatFilter [data-tab=all] em').textContent + ' ' + document.querySelector('#chatNote').textContent.slice(0, 27)" "^2 1 Sambungannya sedang dimatik"
 periksa "foto profil tampil" "String((document.querySelector('#chatList .wa-row .wa-face img')||{}).naturalWidth > 10)" "true"
 layar 20_chat
+# Isi halaman sampai tepi layar, tapi jamnya tetap tampil dan tombolnya tidak tertutup.
+periksa "isi halaman sampai belakang jam" "(function(){ var s = screen.width / innerWidth, e = Android.edges().split(',').map(Number); return String(Math.abs(innerHeight * s - screen.height) < 3) + ' ' + (e[0] >= 20) + ' ' + (document.querySelector('#chatMore').getBoundingClientRect().top * s >= e[0]) + ' ' + ((innerHeight - document.querySelector('#chatFilter').getBoundingClientRect().bottom) * s >= e[2]) + ' ' + Android.edges(); })()" "^true true true true "
+adb shell dumpsys window > "$OUT/jendela.txt" 2>&1
+grep -qE "type=(ITYPE_STATUS_BAR|statusBars).*visible=true" "$OUT/jendela.txt" && lulus "jam dan baterai tetap tampil" || gagal "jam dan baterai tetap tampil"
 periksa "foto sendiri tampil di tab Anda" "String(document.querySelector('#chatFilter [data-tab=set] .wa-face img').naturalWidth > 10)" "true"
 periksa "ukuran tampilan mengecil" "String(Math.round(100 * screen.width / innerWidth))" "^(8[234]|7[0-9])$"
 periksa "chat yang disematkan di paling atas" "document.querySelector('#chatList .wa-row').dataset.id + ' ' + !!document.querySelector('#chatList .wa-row svg.pin')" "^628222@s.whatsapp.net true$"
@@ -72,6 +79,10 @@ js "document.querySelector('#chatList .wa-row[data-id=\"12036@g.us\"]').click();
 periksa "isi chat dari mesin" "String(document.querySelectorAll('#msgList .m').length) + document.querySelectorAll('#msgList .m.out').length" "^62$"
 periksa "media yang sudah diunduh tampil" "String(document.querySelector('#msgList .wa-pic img:not(.blur)').naturalWidth > 10)" "true"
 layar 21_ruang
+js "document.querySelector('#stickerPick').click(); 'ok'" >/dev/null; sleep 3
+periksa "panel stiker berisi stiker yang tersimpan" "String((document.querySelector('#stickGrid img')||{}).naturalWidth) + ' ' + (Math.abs(document.querySelector('#roomWrite').getBoundingClientRect().bottom - document.querySelector('#stickers').getBoundingClientRect().top) < 2)" "^512 true$"
+layar 21b_stiker
+js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 periksa "pesan yang disematkan tampil di atas chat" "String(!document.querySelector('#pinBar').hidden) + ' ' + document.querySelector('#pinText').textContent" "^true Ada yang paham relay"
 periksa "gelombang suara digambar" "String(new Set(document.querySelector('#msgList .wa-wave path').getAttribute('d').split('v').slice(1).map(parseFloat)).size > 5)" "true"
 js "document.querySelector('#msgList .wa-voice button').click(); 'ok'" >/dev/null; sleep 2
@@ -101,13 +112,30 @@ layar 22b_hp_anda
 periksa "animasi mengikuti HP" "String(Gerak.on())" "^false$"
 js "document.querySelector('#chatMotion').click(); document.querySelector('#chatFilter [data-tab=all]').click(); 'ok'" >/dev/null; sleep 2
 periksa "ukuran HP memakai satu panel" "String(innerWidth < 760) + ' ' + getComputedStyle(document.querySelector('#chatRoom')).display" "^true none$"
+js "document.querySelector('#chatNew').click(); 'ok'" >/dev/null; sleep 3
+periksa "lembar Obrolan baru berisi kontak" "String(!document.querySelector('#fresh').hidden) + ' ' + document.querySelector('#freshList').textContent" "^true Grup baruKomunitas baru.*Sari Contoh"
+layar 22e_hp_obrolan_baru
+js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
+js "document.querySelector('#chatFilter [data-tab=status]').click(); 'ok'" >/dev/null; sleep 2
+layar 22f_hp_pembaruan
+js "document.querySelector('#chatFilter [data-tab=all]').click(); 'ok'" >/dev/null; sleep 2
 REKAM="window.__g=[]; (function f(){ window.__g.push(Math.round(document.querySelector('#chatRoom').getBoundingClientRect().left)); if (window.__g.length < 70) requestAnimationFrame(f); })();"
 HALUS="window.__g.filter(function(x, i, a){ return x > 0 && x < innerWidth && a.indexOf(x) === i; }).length"
 js "$REKAM document.querySelector('#chatList .wa-row[data-id=\"12036@g.us\"]').click(); 'ok'" >/dev/null; sleep 5
-periksa "chat bergeser masuk" "String($HALUS > 2) + ' ' + window.__g[69] + ' ' + getComputedStyle(document.querySelector('#chatSide')).visibility + ' ' + document.querySelector('#tabChat').className" "^true 0 hidden wa in-room$"
+periksa "chat bergeser masuk" "String($HALUS > 2) + ' ' + window.__g[69] + ' ' + getComputedStyle(document.querySelector('#chatSide')).contentVisibility + ' ' + document.querySelector('#tabChat').className" "^true 0 hidden wa in-room$"
 layar 22c_hp_ruang
+# Papan ketik sungguhan. Kolom ketiknya harus naik di atasnya, tidak tertutup.
+adb shell settings put secure show_ime_with_hard_keyboard 1
+js "window.__h = innerHeight; 'ok'" >/dev/null
+TITIK=$(js "(function(){ var b = document.querySelector('#chatText').getBoundingClientRect(), k = 1080 / innerWidth; return Math.round((b.x + 60) * k) + ' ' + Math.round((b.y + b.height / 2) * k); })()")
+adb shell input tap $TITIK; sleep 6
+layar 22g_hp_papan_ketik
+periksa "papan ketik tidak menutupi kolom ketik" "String(innerHeight < window.__h * .8) + ' ' + (document.querySelector('#roomWrite').getBoundingClientRect().bottom <= innerHeight + 1) + ' ' + (document.activeElement.id)" "^true true chatText$"
+adb shell input keyevent KEYCODE_BACK; sleep 4
+periksa "papan ketik tertutup, layarnya penuh lagi" "String(Math.abs(innerHeight - window.__h) < 2) + ' ' + document.querySelector('#roomBox').hidden" "^true false$"
+adb shell settings put secure show_ime_with_hard_keyboard 0
 js "$REKAM window.onAndroidBack(); 'ok'" >/dev/null; sleep 5
-periksa "chat bergeser keluar" "String($HALUS > 2) + ' ' + document.querySelector('#roomBox').hidden + ' ' + getComputedStyle(document.querySelector('#chatSide')).visibility + ' ' + document.querySelector('#tabChat').className" "^true true visible wa$"
+periksa "chat bergeser keluar" "String($HALUS > 2) + ' ' + document.querySelector('#roomBox').hidden + ' ' + getComputedStyle(document.querySelector('#chatSide')).contentVisibility + ' ' + document.querySelector('#tabChat').className" "^true true visible wa$"
 js "document.querySelector('#chatMore').click(); 'ok'" >/dev/null; sleep 2
 layar 22d_hp_pilihan
 js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
@@ -116,7 +144,24 @@ adb shell wm size reset; adb shell wm density reset; sleep 6
 ke_aplikasi
 
 # 4b. Rekaman suara dan kamera sungguhan di HP, hasilnya ditampung halaman
-adb shell pm grant $PKG android.permission.RECORD_AUDIO
+for i in RECORD_AUDIO CAMERA READ_MEDIA_IMAGES READ_MEDIA_VIDEO; do adb shell pm grant $PKG android.permission.$i; done
+# Kamera di dalam aplikasi. Sambungannya sedang mati, jadi pura pura tersambung supaya kameranya mau dibuka.
+js "ChatView.kit.online = function(){ return true; }; Kamera.open('pick'); 'ok'" >/dev/null
+tunggu_js "document.querySelector('#camLive').videoWidth > 0" 25 >/dev/null; sleep 3
+periksa "kamera jalan di dalam aplikasi" "document.querySelector('#camLive').videoWidth + 'x' + document.querySelector('#camLive').videoHeight + ' ' + document.querySelector('#camNote').hidden" "^[1-9][0-9]+x[1-9][0-9]+ true$"
+periksa "deretan foto terbaru tampil" "String((document.querySelector('#camStrip img')||{}).naturalWidth > 1)" "^true$"
+layar 23a_kamera_halaman
+js "document.querySelector('#camSnap').click(); 'ok'" >/dev/null; sleep 4
+periksa "hasil jepretan dilihat dulu" "String(!document.querySelector('#camShot').hidden) + ' ' + ((document.querySelector('#camView img')||{}).naturalWidth > 200)" "^true true$"
+layar 23b_kamera_hasil
+js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 4
+js "document.querySelector('#camStrip button').click(); 'ok'" >/dev/null; sleep 4
+periksa "foto dari deretan bisa dipakai" "String(!document.querySelector('#camShot').hidden) + ' ' + ((document.querySelector('#camView img')||{}).naturalWidth > 1)" "^true true$"
+js "window.onAndroidBack(); window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
+periksa "kamera dilepas saat ditutup" "String(document.querySelector('#cam').hidden) + ' ' + document.querySelector('#camLive').srcObject" "^true null$"
+# Rekaman dari halaman dipotong potong, harus dirapikan jadi MP4 biasa yang bisa diputar.
+js "window.__v=''; fetch('/media/$REKAMAN').then(function(r){return r.arrayBuffer()}).then(function(b){ var t=''; new Uint8Array(b).forEach(function(c){t+=String.fromCharCode(c)}); window.onShot=function(e,f){ if(e){window.__v=e;return} var v=document.createElement('video'); v.onloadedmetadata=function(){window.__v=f.mime+' '+v.videoWidth+' '+(v.duration>1.5&&v.duration<2.6)}; v.onerror=function(){window.__v='tidak bisa diputar'}; v.src='/kirim/v/'+f.file; window.__el=v; fetch('/kirim/v/'+f.file).then(function(r){return r.text()}).then(function(s){window.__u=String(s.indexOf('moof')<0)}) }; Android.shot('', btoa(t), true, 'video/mp4') }); 'ok'" >/dev/null; sleep 6
+periksa "video dari halaman dirapikan" "window.__v + ' ' + window.__u" "^video/mp4 320 true true$"
 js "window.__rek=''; window.onRecord=function(s,f,d){window.__rek+=s+(d>1?' panjang':'')+';'}; Android.startRecord(); 'ok'" >/dev/null; sleep 4
 js "Android.stopRecord(true); 'ok'" >/dev/null; sleep 2
 periksa "rekaman suara jalan" "window.__rek" "^mulai;selesai panjang;$"

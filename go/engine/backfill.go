@@ -87,6 +87,7 @@ func (b *bridge) prime() {
 		b.groupsAt = time.Now()
 	}
 	b.learnSettings()
+	b.learnStickers()
 	b.fill()
 }
 

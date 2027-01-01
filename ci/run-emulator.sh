@@ -43,10 +43,16 @@ EMU_PID=$!
   adb shell settings put global animator_duration_scale 0
   adb shell input keyevent 82
   adb shell settings put global anr_show_background 0
+  # Layanan Google Play memperbarui dirinya sesudah boot, dan Android ikut menutup aplikasi yang memakai WebView. Tidak dipakai di uji ini.
+  adb shell pm disable-user --user 0 com.google.android.gms
+  adb shell pm disable-user --user 0 com.android.vending
   sleep 45
   adb shell input keyevent 82
 } >> "$LOG" 2>&1
 
+# Catatan sistem disimpan terus, jadi sebabnya tetap terlihat walau emulatornya mati.
+( while true; do adb logcat -v time '*:W' ActivityManager:I ActivityTaskManager:I lowmemorykiller:I chromium:I 2>/dev/null; sleep 3; done | head -c 6000000 > test-out/logcat-terus.txt ) &
+CATAT_PID=$!
 bash ci/emulator-test.sh > test-out/run.log 2>&1 &
 UJI_PID=$!
 # Kalau emulatornya sendiri yang mati, ujinya dihentikan saja daripada menunggu sampai habis waktu.
@@ -61,5 +67,6 @@ while kill -0 $UJI_PID 2>/dev/null; do
   fi
 done
 wait $UJI_PID 2>/dev/null
+pkill -P $CATAT_PID 2>/dev/null; kill $CATAT_PID 2>/dev/null
 kill $EMU_PID 2>/dev/null
 exit 0

@@ -19,11 +19,25 @@ js() {
   for n in 1 2 3; do
     out=$(node ci/cdp.js "$1")
     case "$out" in
-      CDPFAIL*|TIMEOUT) anr; sambung_devtools >/dev/null 2>&1; sleep 2 ;;
+      CDPFAIL*|TIMEOUT) anr; hidup; sambung_devtools >/dev/null 2>&1; sleep 2 ;;
       *) printf '%s\n' "$out"; return 0 ;;
     esac
   done
   printf '%s\n' "$out"
+}
+
+# Kalau prosesnya hilang di tengah uji, sebabnya dicatat lalu dibuka lagi, supaya uji sesudahnya tidak cuma menunggu.
+hidup() {
+  [ -n "$(adb shell pidof $PKG | tr -d '\r')" ] && return 0
+  if adb logcat -d | grep -q "Killing .*:$PKG/.*depends on provider com.google.android.gms"; then
+    catat "INFO  aplikasi ditutup Android karena Layanan Google Play emulator dimulai ulang, dibuka lagi"
+  else
+    gagal "aplikasi mati sendiri"
+    adb logcat -d -b crash,main,system 2>/dev/null | grep -iE "AndroidRuntime|FATAL|DEBUG|GoLog|Go  |libc  |Killing|lowmemory|$PKG" | tail -200 > "$OUT/mati.txt"
+  fi
+  adb logcat -c
+  adb shell am start -n $PKG/.MainActivity >/dev/null
+  sleep 8
 }
 
 # Emulator di CI kadang menampilkan "System UI isn't responding". Dialog itu ditutup dengan Wait.

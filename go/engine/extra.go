@@ -211,37 +211,6 @@ func renew(m *waE2E.Message, up whatsmeow.UploadResponse) {
 	}
 }
 
-/* ---------- Stiker ---------- */
-
-type stickerRow struct {
-	Chat string `json:"chat"`
-	ID   string `json:"id"`
-	File string `json:"file"`
-}
-
-// stickers adalah stiker yang sudah diunduh, terbaru lebih dulu dan tanpa kembaran.
-func (x *inbox) stickers() (any, error) {
-	rows, err := x.db.Query(`SELECT chat,id,file,raw FROM msgs WHERE kind='stiker' AND file<>'' AND del=0 AND raw IS NOT NULL ORDER BY at DESC, n DESC LIMIT 600`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out, had := []stickerRow{}, map[string]bool{}
-	for rows.Next() && len(out) < stickersMax {
-		var s stickerRow
-		var raw []byte
-		m := &waE2E.Message{}
-		if rows.Scan(&s.Chat, &s.ID, &s.File, &raw) != nil || proto.Unmarshal(raw, m) != nil {
-			continue
-		}
-		if sum := string(m.GetStickerMessage().GetFileSHA256()); !had[sum] || sum == "" {
-			had[sum] = true
-			out = append(out, s)
-		}
-	}
-	return map[string]any{"stickers": out}, rows.Err()
-}
-
 /* ---------- Panggilan ---------- */
 
 type callRow struct {

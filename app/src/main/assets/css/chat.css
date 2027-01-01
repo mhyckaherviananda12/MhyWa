@@ -2,14 +2,17 @@
 .wa {
   --own: #134D37; --in: #222524; --gone: #5B1F22; --tint: rgba(82, 84, 84, .38);
   position: fixed; inset: 0; z-index: 4; display: flex; overflow: hidden; background: var(--base);
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  padding: 0 var(--kanan, 0px) 0 var(--kiri, 0px);
 }
 .wa-side, .wa-main { position: relative; min-width: 0; height: 100%; overflow: hidden; }
 .wa-side { width: 100%; }
-.wa-main { display: none; position: absolute; z-index: 5; inset: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); height: auto; background: var(--base) url(../coret.svg) 0 0 / 420px; }
-.wa.in-room:not(.sliding) .wa-side { visibility: hidden; }
+.wa-main { display: none; position: absolute; z-index: 5; inset: 0 var(--kanan, 0px) 0 var(--kiri, 0px); height: auto; background: var(--base) url(../coret.svg) 0 0 / 420px; }
+.wa.in-room:not(.sliding) .wa-side { content-visibility: hidden; }
 .wa.in-room .wa-main, .wa.sliding .wa-main { display: block; }
-.wa.sliding .wa-main, .wa.sliding .wa-side { will-change: transform; pointer-events: none; }
+.wa.sliding .wa-main, .wa.sliding .wa-side { will-change: transform; }
+/* Penahan ketukan selama bergeser. Bukan pointer-events, karena turunannya kadang tertinggal di WebView. */
+.wa-hold { display: none; position: absolute; inset: 0; z-index: 7; }
+.wa.sliding .wa-hold { display: block; }
 .wa svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
 .wa svg.full { fill: currentColor; stroke: none; }
 .wa button { transition: transform .3s cubic-bezier(.3, 1.5, .5, 1), opacity .15s; touch-action: manipulation; }
@@ -39,13 +42,13 @@
 
 /* Isi memburam saat lewat di bawah bilah atas dan bawah. */
 .wa-side::before, .wa-side::after, .wa-room::before, .wa-room::after { content: ''; position: absolute; left: 0; right: 0; z-index: 2; pointer-events: none; }
-.wa-side::before { top: 0; height: 92px; background: linear-gradient(rgba(11, 11, 11, .97) 30%, rgba(11, 11, 11, .8) 58%, rgba(11, 11, 11, 0)); opacity: 0; transition: opacity .2s; }
+.wa-side::before { top: 0; height: calc(92px + var(--atas, 0px)); background: linear-gradient(rgba(11, 11, 11, .97) 30%, rgba(11, 11, 11, .8) 58%, rgba(11, 11, 11, 0)); opacity: 0; transition: opacity .2s; }
 .wa-side.rolled::before { opacity: 1; }
-.wa-side::after { bottom: 0; height: 96px; background: linear-gradient(transparent, rgba(11, 11, 11, .82)); }
-.wa-room::before { top: 0; height: 104px; background: linear-gradient(rgba(11, 11, 11, .94), rgba(11, 11, 11, .74) 48%, rgba(11, 11, 11, 0)); }
+.wa-side::after { bottom: 0; height: calc(96px + var(--bawah, 0px)); background: linear-gradient(transparent, rgba(11, 11, 11, .82)); }
+.wa-room::before { top: 0; height: calc(104px + var(--atas, 0px)); background: linear-gradient(rgba(11, 11, 11, .94), rgba(11, 11, 11, .74) 48%, rgba(11, 11, 11, 0)); }
 .wa-room::after { bottom: 0; height: calc(var(--low) + 26px); background: linear-gradient(rgba(11, 11, 11, 0), rgba(11, 11, 11, .7) 50%, rgba(11, 11, 11, .92)); }
 
-.wa-bar { position: absolute; top: 10px; left: 14px; right: 14px; z-index: 3; display: flex; align-items: center; gap: 12px; pointer-events: none; }
+.wa-bar { position: absolute; top: calc(10px + var(--atas, 0px)); left: 14px; right: 14px; z-index: 3; display: flex; align-items: center; gap: 12px; pointer-events: none; }
 .wa-bar > * { pointer-events: auto; }
 .wa-bar > .mid { position: absolute; left: 110px; right: 110px; text-align: center; font-size: 17px; line-height: 46px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .wa-side.rolled .mid { opacity: 1; }
@@ -58,27 +61,12 @@
 .wa-face::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
 .wa-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-.wa-scroll { position: relative; z-index: 1; height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 68px 0 104px; }
+.wa-scroll { position: relative; z-index: 1; height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: calc(68px + var(--atas, 0px)) 0 calc(104px + var(--bawah, 0px)); }
 .wa-seek { display: flex; align-items: center; gap: 9px; height: 44px; margin: 0 17px 12px; padding: 0 14px; border-radius: 22px; background: linear-gradient(165deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .07)); color: var(--dim); position: relative; }
 .wa-seek svg { flex: none; width: 20px; height: 20px; }
 .wa-seek input { flex: 1; min-width: 0; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: #fff; font: inherit; font-size: 17px; outline: none; }
 .wa-seek input::placeholder, .wa-type textarea::placeholder { color: var(--dim); }
 .wa-note { margin: 0 17px 12px; padding: 13px 16px; border-radius: 18px; background: var(--card); color: #D9DBDB; font-size: 14px; line-height: 1.4; }
-
-/* Status berupa kartu, isinya cuplikan status yang belum dilihat. */
-.wa-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 2px 17px; }
-.wa-cards[hidden] { display: none; }
-.wa-story { position: relative; aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden; background: var(--card); text-align: left; }
-.wa-story:active { transform: scale(.97); }
-.wa-story > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.wa-story::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(rgba(0, 0, 0, .22), transparent 34%, transparent 52%, rgba(0, 0, 0, .72)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
-.wa-story > .say { position: absolute; z-index: 1; inset: 58px 14px 54px; display: flex; align-items: center; overflow: hidden; font-size: 18px; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; }
-.wa-story .wa-face { position: absolute; z-index: 1; left: 13px; top: 13px; width: 40px; height: 40px; box-shadow: 0 0 0 4.5px var(--base); overflow: visible; }
-.wa-story .wa-face img { border-radius: 50%; }
-.wa-story > div { position: absolute; z-index: 1; left: 14px; right: 12px; bottom: 11px; font-size: 15px; line-height: 19px; }
-.wa-story strong, .wa-story small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wa-story strong { font-weight: 600; }
-.wa-story small { color: rgba(255, 255, 255, .82); font-size: 12px; line-height: 16px; }
 
 #chatList h4 { padding: 24px 17px 6px; color: var(--dim); font-size: 14px; font-weight: 600; }
 .wa-empty { padding: 72px 40px; text-align: center; color: var(--dim); font-size: 15px; line-height: 1.45; }
@@ -111,12 +99,10 @@
 /* Lingkaran status di sekeliling foto. Merah berarti statusnya sudah dihapus orangnya. */
 .wa-face.ring { overflow: visible; transform: scale(.9); }
 .wa svg.segs { position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); stroke-width: 4.2; stroke-linecap: butt; transform: rotate(-90deg); }
-.wa-story svg.segs { stroke-width: 5.4; }
 .segs .fresh { stroke: var(--acc); }
 .segs .seen { stroke: #8A8C8C; }
 .segs .gone { stroke: #FF4D45; }
 .wa-del { display: inline-block; padding: 2px 9px; border-radius: 10px; background: #D9352D; color: #fff; font-size: 12px; line-height: 16px; font-weight: 600; text-shadow: none; }
-.wa-story .wa-del { position: absolute; z-index: 1; right: 12px; top: 23px; }
 .wa-name .wa-del { margin-left: 7px; padding: 0 7px; font-size: 11.5px; }
 .wa-face.ring img { border-radius: 50%; }
 .wa-txt p .sign { display: inline-block; width: 18px; height: 18px; margin-right: 5px; vertical-align: -3.5px; }
@@ -151,7 +137,7 @@
 .wa-txt div > svg.pin { width: 21px; height: 21px; fill: currentColor; stroke-width: 1.4; transform: rotate(38deg); }
 
 /* Tab melayang di bawah. */
-.wa-dock { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 3; display: flex; justify-content: center; padding: 0 18px; transition: transform .3s cubic-bezier(.32, .72, 0, 1), opacity .2s; }
+.wa-dock { position: absolute; left: 0; right: 0; bottom: calc(14px + var(--bawah, 0px)); z-index: 3; display: flex; justify-content: center; padding: 0 18px; transition: transform .3s cubic-bezier(.32, .72, 0, 1), opacity .2s; }
 .wa-tabs { position: relative; flex: 0 1 384px; height: 64px; display: flex; padding: 4px; border-radius: 32px; }
 .wa-tabs > i { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 5); border-radius: 28px; background: linear-gradient(165deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, .1) 50%, rgba(255, 255, 255, .13)); box-shadow: 0 3px 14px rgba(0, 0, 0, .26); will-change: transform; }
 .wa-tabs button { position: relative; flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; line-height: 14px; font-weight: 500; }
@@ -166,7 +152,7 @@
 .wa-tabs button.on svg { stroke-width: 2.1; }
 .wa-tabs button em { position: absolute; top: 3px; left: calc(50% + 5px); min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--acc); color: var(--ink); font-size: 12.5px; font-style: normal; font-weight: 600; line-height: 20px; text-align: center; }
 .wa-tabs button em:empty { top: 7px; left: calc(50% + 7px); min-width: 0; width: 9px; height: 9px; padding: 0; }
-.finding .wa-dock, .picks .wa-dock { transform: translateY(120px); opacity: 0; pointer-events: none; }
+.finding .wa-dock, .picks .wa-dock { transform: translateY(calc(120px + var(--bawah, 0px))); opacity: 0; }
 .finding.wa-side::after, .picks.wa-side::after { opacity: 0; }
 
 /* Isi obrolan */
@@ -179,9 +165,9 @@
 .wa-name strong, .wa-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wa-name strong { font-size: 16px; line-height: 19px; font-weight: 600; }
 .wa-name small { color: #D3D5D5; font-size: 13px; line-height: 16px; }
-.wa-msgs { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 70px 14px calc(var(--low) + 8px); overflow-anchor: none; touch-action: pan-y; }
+.wa-msgs { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: calc(70px + var(--atas, 0px)) 14px calc(var(--low) + 8px); overflow-anchor: none; touch-action: pan-y; }
 /* Pesan yang disematkan, di bawah nama chatnya. */
-.wa-pin { position: absolute; z-index: 3; top: 64px; left: 14px; right: 14px; height: 46px; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-radius: 23px; text-align: left; }
+.wa-pin { position: absolute; z-index: 3; top: calc(64px + var(--atas, 0px)); left: 14px; right: 14px; height: 46px; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-radius: 23px; text-align: left; }
 .wa-pin[hidden] { display: none; }
 .wa-pin svg { width: 19px; height: 19px; color: var(--acc); fill: currentColor; stroke-width: 1.4; transform: rotate(38deg); }
 .wa-pin .wa-name strong { font-size: 13.5px; line-height: 17px; }
@@ -190,8 +176,8 @@
 #pinBits:empty { display: none; }
 #pinBits i { flex: 1; width: 3px; border-radius: 2px; background: rgba(255, 255, 255, .28); }
 #pinBits i.on { background: var(--acc); }
-.wa-room.pinned .wa-msgs { padding-top: 124px; }
-.wa-room.pinned::before { height: 158px; }
+.wa-room.pinned .wa-msgs { padding-top: calc(124px + var(--atas, 0px)); }
+.wa-room.pinned::before { height: calc(158px + var(--atas, 0px)); }
 .wa-meta svg.stuck { width: 13px; height: 13px; fill: currentColor; stroke-width: 1.4; transform: rotate(38deg); }
 .wa-more, .wa-day, .wa-info { display: block; width: fit-content; margin: 12px auto; padding: 5px 14px; border-radius: 15px; background: var(--in); color: #C4C6C6; font-size: 13px; line-height: 18px; font-weight: 500; text-align: center; }
 .wa-more { min-height: 44px; padding: 0 18px; border-radius: 22px; color: var(--acc); font-size: 14px; }
@@ -291,7 +277,7 @@
 .wa-re { position: relative; z-index: 1; margin: -7px 8px 2px; padding: 0 9px; min-width: 34px; height: 28px; line-height: 27px; border-radius: 14px; background: #2A2D2C; box-shadow: 0 0 0 2px var(--base); font-size: 15px; text-align: center; white-space: nowrap; }
 
 .wa-down { position: absolute; right: 14px; bottom: calc(var(--low) + 6px); z-index: 3; }
-.wa-write { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: flex-end; gap: 10px; padding: 8px 14px 14px; }
+.wa-write { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: flex-end; gap: 10px; padding: 8px 14px calc(14px + var(--bawah, 0px)); }
 .wa-box { position: relative; flex: 1; min-width: 0; border-radius: 23px; overflow: hidden; }
 .wa-type { display: flex; align-items: flex-end; }
 .wa-type button { flex: none; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; }
@@ -305,9 +291,6 @@
 .wa-rec span { font-variant-numeric: tabular-nums; }
 .wa-rec em { flex: 1; color: #C9CBCB; font-size: 15px; font-style: normal; }
 .wa-rec button { width: 50px; height: 46px; display: flex; align-items: center; justify-content: center; color: #FF8078; }
-.wa-stickers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px 14px 14px; }
-.wa-stickers button { aspect-ratio: 1; min-height: 0; }
-.wa-stickers img { width: 100%; height: 100%; object-fit: contain; }
 .wa-send:disabled { opacity: 1; }
 .wa-send:disabled svg { opacity: .6; }
 .wa-extra { position: relative; display: flex; align-items: center; gap: 12px; margin: 5px 5px 0; padding: 4px 0 4px 15px; border-radius: 18px; background: rgba(0, 0, 0, .3); overflow: hidden; font-size: 14px; line-height: 19px; }
@@ -320,7 +303,7 @@
 .wa-extra img { width: 44px; height: 44px; margin-left: -9px; border-radius: 13px; object-fit: cover; }
 
 /* Foto dan status memenuhi layar, tombolnya melayang di atasnya. */
-.wa-view { position: absolute; inset: 0; z-index: 6; display: grid; grid-template: auto auto 1fr auto auto / minmax(0, 1fr); background: #000; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.wa-view { position: absolute; inset: 0; z-index: 6; display: grid; grid-template: auto auto 1fr auto auto / minmax(0, 1fr); background: #000; padding: var(--atas, 0px) 0 0; }
 .wa-view[hidden] { display: none; }
 .wa-view > * { grid-column: 1; min-width: 0; }
 @keyframes naik { from { transform: translateY(100%); } }
@@ -345,13 +328,12 @@
 .wa-view .wa-write { grid-row: 5; position: relative; }
 
 /* Lembar pilihan. Saat pesan ditahan, latarnya memburam dan balonnya terangkat. */
-.wa-shade { position: absolute; inset: 0; z-index: 8; display: flex; align-items: flex-end; justify-content: center; padding: 10px; }
+.wa-shade { position: absolute; inset: 0; z-index: 8; display: flex; align-items: flex-end; justify-content: center; padding: calc(10px + var(--atas, 0px)) 10px calc(10px + var(--bawah, 0px)); }
 .wa-shade::before { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .46); animation: gelap .26s both; }
 .wa-shade[hidden] { display: none; }
 .wa-shade:has(.lift)::before { background: rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .wa.solid .wa-shade:has(.lift)::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0, 0, 0, .84); }
 @keyframes gelap { from { opacity: 0; } }
-.wa-shade.bye { pointer-events: none; }
 .wa-shade.bye::before { animation: terang .22s both; }
 .wa-shade.bye .wa-sheet.plain { animation: turun .23s cubic-bezier(.4, 0, .9, .5) both; }
 .wa-shade.bye .wa-sheet.lift > * { animation: susut .2s ease-in both; }
@@ -436,7 +418,7 @@
   .wa-side { width: 390px; flex: none; border-right: 1px solid var(--line); }
   .wa-main { position: relative; z-index: auto; inset: auto; flex: 1; height: 100%; }
   .wa-main { display: block; }
-  .wa.in-room:not(.sliding) .wa-side { visibility: visible; }
+  .wa.in-room:not(.sliding) .wa-side { content-visibility: visible; }
   #roomBack { display: none; }
   .wa-room > .wa-bar, .wa-pin { left: max(20px, calc((100% - 860px) / 2)); right: max(20px, calc((100% - 860px) / 2)); }
   .wa-shade { align-items: center; }

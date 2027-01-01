@@ -28,6 +28,10 @@ const chatMock = window => {
   const favorit = { [RAKA]: true };
   const LAMA = '12099@g.us';
   const names = { [E1]: 'Kelas Mekatronika E1', [SARI]: 'Sari Dewi', [RAKA]: 'Raka Pratama', [LAMA]: 'Alumni SMA', '555001@g.us': 'Mekatronika 24', '555002@g.us': 'Hanya materi', '555003@g.us': 'KOMUNITAS A', '628444@s.whatsapp.net': 'Toko Lama' }, unread = { [SARI]: 2, '555001@g.us': 3 };
+  const tulisan = now2 => people.filter(p => p.mine)[0] || (people.push({ who: 'Anda', chat: 'aku', mine: true, at: now, fresh: 0, items: [] }), people[people.length - 1]);
+  const koleksi = { recent: [], fav: [], chat: [], gif: [{ chat: E1, id: 'M5', file: 'logo.svg', sum: 'g1' }] };
+  for (let i = 0; i < 17; i++) koleksi.fav.push({ sum: 'f' + i, own: true, fav: true, sound: i % 4 === 1, file: i === 9 ? '' : 'stiker' + i, find: i === 3 ? 'kucing 😺' : 'paket' });
+  koleksi.chat.push({ sum: 'c1', chat: E1, id: 'M7', file: 'stiker3', own: true, find: '' });
   const people = [{ who: 'Sari Dewi', chat: SARI, at: now - 3000, fresh: 2, items: [
     m(55, { kind: 'teks', text: 'Akhirnya libur juga', bg: 0xFF7A3E9D }), m(50, { kind: 'foto', w: 900, h: 1600, size: 900000, thumb: kecil, text: 'Pantai pagi ini' })] },
     { who: 'Raka Pratama', chat: RAKA, at: now - 9000, fresh: 0, items: [m(150, { sender: RAKA, who: 'Raka Pratama', kind: 'foto', w: 1200, h: 900, size: 700000, thumb: kecil, seen: true }), m(140, { sender: RAKA, who: 'Raka Pratama', text: 'Salah unggah, maaf', bg: 0xFF2E5E4E, seen: true, del: 1 })] }];
@@ -46,22 +50,29 @@ const chatMock = window => {
       return { id, name: names[id], group: id.endsWith('g.us'), at: l.at, unread: unread[id] || 0, pinned: !!semat[id], fav: !!favorit[id], archived: id === '628444@s.whatsapp.net', parent: LINGKUP[id] ? '555000@g.us' : '', news: id === '555003@g.us', last: l.text || label[l.kind] || '', kind: l.kind, who: l.who, mine: l.mine, state: l.state };
     }).sort((a, b) => b.pinned - a.pinned || b.at - a.at).concat(rooms[LAMA] ? [] : [{ id: LAMA, name: names[LAMA], group: true, at: 0, last: '' }]) }),
     messages: a => a.version === version ? { same: true, version } : { version, msgs: rooms[a.chat] || [], more: false, pins: a.chat === E1 ? tempel : [] },
-    statuses: () => ({ people }), contacts: () => ({ people: Object.keys(names).map(id => ({ id, name: names[id], group: id === E1, last: '' })) }),
+    statuses: () => ({ people }), contacts: () => ({ often: [RAKA, SARI], me: '628111@s.whatsapp.net', people: Object.keys(names).map(id => ({ id, name: names[id], group: id.endsWith('g.us'), last: '' })).concat(window.__banyak || []).concat([{ id: '628111@s.whatsapp.net', name: 'Akun Contoh' }]) }),
+    lookup: a => { if (a.text.includes('0000')) throw new Error('Nomor ini tidak terdaftar di WhatsApp.'); names['628999@s.whatsapp.net'] = '+62 899-9'; return { id: '628999@s.whatsapp.net', name: '+62 899-9' }; },
+    createGroup: a => { const id = (++n) + '77@g.us'; names[id] = a.name; rooms[id] = [m(0, { kind: 'info', text: 'Grup dibuat' })]; version++; return { id, name: a.name, group: true }; },
+    postStatus: a => { tulisan().items.push(m(0, Object.assign({}, kamu, { text: a.text, bg: 0xFF000000 + a.bg }))); version++; return {}; },
     open: a => { if (unread[a.chat]) { unread[a.chat] = 0; version++; } return true; },
     seen: a => { const x = find(a); if (x && !x.seen) { x.seen = true; people[0].fresh--; version++; } return true; },
     send: a => { if (a.text === 'gagal') throw new Error('Pesannya gagal terkirim.'); (rooms[a.chat] = rooms[a.chat] || []).push(m(0, Object.assign({}, kamu, { state: 1, text: a.text, quote: a.quote, quoteWho: a.quote ? 'Sari Dewi' : '', quoteText: a.quote ? 'kutipan' : '' }))); version++; return { id: 'M' + n }; },
-    sendFile: a => { rooms[a.chat].push(m(0, Object.assign({}, kamu, { kind: 'berkas', name: a.name, size: 5000, text: a.text }))); version++; return {}; },
+    sendFile: a => { if (a.chat === 'status') { tulisan().items.push(m(0, Object.assign({}, kamu, { kind: /^video/.test(a.mime) ? 'video' : 'foto', w: 90, h: 160, thumb: kecil, text: a.text }))); version++; return {}; } rooms[a.chat].push(m(0, Object.assign({}, kamu, { kind: 'berkas', name: a.name, size: 5000, text: a.text }))); version++; return {}; },
     download: a => { const x = find(a); x.file = x.kind === 'berkas' ? 'a.pdf' : 'logo.svg'; version++; return { file: x.file }; },
     removeFile: a => { delete find(a).file; version++; return true; },
     react: a => { find(a).reacts = a.emoji ? [{ e: a.emoji, who: 'Anda' }] : []; version++; return true; },
-    revoke: a => { find(a).del = 1; version++; return true; }, older: a => { if (!rooms[a.chat]) setTimeout(() => { rooms[a.chat] = [m(9100, { text: 'Reuni bulan depan ya' }), m(9090, { sender: RAKA, who: 'Raka Pratama', text: 'Gas' })]; version++; }, 500); return true; },
+    revoke: a => { if (a.chat === 'status') { const t = tulisan(); t.items = t.items.filter(x => x.id !== a.id); if (!t.items.length) people.splice(people.indexOf(t), 1); version++; return true; } find(a).del = 1; version++; return true; }, older: a => { if (!rooms[a.chat]) setTimeout(() => { rooms[a.chat] = [m(9100, { text: 'Reuni bulan depan ya' }), m(9090, { sender: RAKA, who: 'Raka Pratama', text: 'Gas' })]; version++; }, 500); return true; },
     starred: () => ({ starred: Object.keys(rooms).flatMap(id => rooms[id].filter(x => x.star).map(x => ({ chat: id, name: names[id], group: id.endsWith('g.us'), msg: Object.assign({}, x) }))) }),
     pin: a => { semat[a.chat] = a.on; version++; return true; },
     pinMessage: a => { tempel = tempel.filter(p => p.id !== a.id); if (a.on) tempel.unshift({ id: a.id, who: find(a).who, mine: find(a).mine, text: find(a).text, until: now + a.secs }); version++; return true; },
     star: a => { find(a).star = a.on; version++; return true; }, fav: a => { favorit[a.chat] = a.on; version++; return true; }, refill: () => ({ busy: false }),
     myQr: () => ({ image: 'logo.svg' }),
     calls: () => ({ calls: [{ id: 'T1', chat: SARI, name: 'Sari Dewi', at: now - 4300, text: 'Telepon suara', note: 'Tak terjawab' }, { id: 'T2', chat: RAKA, name: 'Raka Pratama', at: now - 90000, text: 'Telepon video', mine: true }] }),
-    stickers: () => ({ stickers: [{ chat: E1, id: 'M7', file: 'logo.svg' }, { chat: SARI, id: 'M99', file: 'logo.svg' }] }),
+    stickers: () => JSON.parse(JSON.stringify(koleksi)),
+    stickerFile: a => ({ file: 'stiker' + a.id.slice(1) }), stickerSound: () => ({ file: 'logo.svg' }),
+    sendSticker: a => { const s = koleksi.fav.concat(koleksi.chat).find(x => x.sum === a.id); koleksi.recent = [s].concat(koleksi.recent.filter(x => x !== s)); rooms[a.chat].push(m(0, Object.assign({}, kamu, { state: 1, kind: 'stiker', file: 'logo.svg', mime: 'image/webp', secs: s.sound ? 2 : 0 }))); version++; return { id: 'M' + n }; },
+    favSticker: a => { const s = koleksi.fav.concat(koleksi.recent, koleksi.chat).find(x => x.sum === a.id); koleksi.fav = koleksi.fav.filter(x => x !== s); s.fav = a.on; if (a.on) koleksi.fav.unshift(s); return true; },
+    dropSticker: a => { koleksi.recent = koleksi.recent.filter(x => x.sum !== a.id); return true; }, makeSticker: () => { koleksi.fav.unshift({ sum: 'b1', own: true, fav: true, file: 'stiker5', find: '' }); return { sum: 'b1' }; },
     readAll: () => { Object.keys(unread).forEach(k => { unread[k] = 0; }); version++; return true; },
     about: a => ({ members: a.chat === E1 ? 'Raka Pratama, Sari Dewi, +62 811-0000-0000, Anda' : 'Sari Dewi, Anda', size: 4 }),
     forward: a => { rooms[a.to] = rooms[a.to] || []; rooms[a.to].push(m(0, Object.assign({}, kamu, { state: 1, fwd: !a.plain, kind: 'stiker', file: 'logo.svg', mime: 'image/webp' }))); version++; return { id: 'M' + n }; },
@@ -72,6 +83,12 @@ const chatMock = window => {
     chatVersion: () => version, mediaBase: () => '', attachBase: () => '', faceBase: () => '',
     chatCall: (id, method, args) => { window.__calls.push('chat ' + method + ' ' + args); try { done(id, '', jawab[method](JSON.parse(args))); } catch (e) { done(id, e.message); } },
     pickAttach: () => setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'foto.jpg', mime: 'image/jpeg', size: 240000 }), 80),
+    stickerBase: () => '', galleryBase: () => '', edges: () => window.__tepi || '0,0,0,0',
+    pickGallery: () => { window.__calls.push('galeri HP'); setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'IMG 1.jpg', mime: 'image/jpeg', size: 240000 }), 80); },
+    recent: () => setTimeout(() => window.onRecent([1, 2, 3, 4, 5, 6].map(id => ({ id, video: id === 3 }))), 60),
+    useRecent: (id, video) => { window.__calls.push('pakai ' + id + video); setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'IMG ' + id + '.jpg', mime: 'image/jpeg', size: 240000 }), 60); },
+    shot: (id, part, last, mime) => { window.__kiriman = (id ? window.__kiriman : 0) + atob(part).length; if (last) { window.__calls.push('hasil ' + mime + ' ' + (window.__kiriman > 2000)); setTimeout(() => window.onShot('', { file: 'logo.svg', name: /^video/.test(mime) ? 'Video kamera.mp4' : 'Foto kamera.jpg', mime, size: window.__kiriman }), 30); } return id || 'k1'; },
+    takeVideo: () => { window.__calls.push('video HP'); setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'Video kamera.mp4', mime: 'video/mp4', size: 900000 }), 80); },
     takePhoto: () => { window.__calls.push('kamera'); setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'Foto kamera.jpg', mime: 'image/jpeg', size: 310000 }), 80); },
     startRecord: () => setTimeout(() => window.onRecord('mulai'), 40),
     stopRecord: keep => { window.__calls.push('rekam ' + keep); setTimeout(() => window.onRecord(keep ? 'selesai' : 'batal', 'rekaman', 3.2), 40); },
@@ -80,6 +97,19 @@ const chatMock = window => {
   window.__hapusStatus = () => { people[0].items[1].del = 1; version++; };
   window.__versi = () => { version++; };
   window.__masuk = (chat, text) => { rooms[chat].push(m(0, { text })); if (chat !== E1) unread[chat] = (unread[chat] || 0) + 1; version++; };
+};
+// Kamera tiruan dari kanvas, karena Chrome uji tidak punya kamera.
+const kamera = () => {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1280; c.height = 720;
+  let t = 0;
+  const gambar = () => {
+    const g = x.createLinearGradient(0, 0, 1280, 720); g.addColorStop(0, '#8A5A38'); g.addColorStop(1, '#3E6B74'); x.fillStyle = g; x.fillRect(0, 0, 1280, 720);
+    x.fillStyle = '#E9C9A0'; for (let i = 0; i < 9; i++) { x.beginPath(); x.ellipse(160 * i + (t % 40), 200 + 120 * (i % 3), 70, 34, i, 0, 7); x.fill(); }
+    t++;
+  };
+  window.__kamera = [];
+  const ambil = o => { window.__calls.push('kamera ' + JSON.stringify(o.video.facingMode) + ' suara ' + !!o.audio); if (window.__tolak) return Promise.reject(new DOMException('ditolak', 'NotAllowedError')); gambar(); const s = c.captureStream(20), i = setInterval(() => { gambar(); if (s.getTracks()[0].readyState === 'ended') clearInterval(i); }, 50); window.__kamera.push(s); return Promise.resolve(s); };
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: ambil } });
 };
 const mock = () => {
   const s = { running: false, paired: false, connected: false, number: '', problem: '', logs: [], qr: '', qrState: '' };
@@ -118,7 +148,16 @@ module.exports = async (page, catat, out) => {
   const foto = nama => page.screenshot({ path: `${out}/${nama}.png` });
   const layar = (w, h) => page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await page.evaluateOnNewDocument('window.chatMock = ' + chatMock.toString());
+  await page.evaluateOnNewDocument(kamera);
   await page.evaluateOnNewDocument(mock);
+  // Gambar stiker dan galeri contoh.
+  await page.setRequestInterception(true);
+  page.on('request', r => {
+    const p = new URL(r.url()).pathname, i = /\/(?:stiker|f|v)(\d+)$/.exec(p);
+    if (!i) return r.continue();
+    const k = +i[1], h = k * 47 % 360;
+    r.respond({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="${k % 3 ? 0 : 50}" fill="hsl(${h} 55% 52%)"/><circle cx="35" cy="42" r="8" fill="#111"/><circle cx="65" cy="42" r="8" fill="#111"/><path d="M30 66q20 ${k % 2 ? 18 : -14} 40 0" stroke="#111" stroke-width="6" fill="none" stroke-linecap="round"/></svg>` });
+  });
   await layar(412, 915);
   await page.reload({ waitUntil: 'networkidle0' });
 
