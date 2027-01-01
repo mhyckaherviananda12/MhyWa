@@ -8,11 +8,13 @@ Yang bisa dilakukan
 
 - Menautkan lewat QR, atau lewat kode kalau WhatsApp-nya ada di HP yang sama
 - Membaca dan membalas chat pribadi dan grup, memberi reaksi, meneruskan pesan, dan menarik pesan sendiri
-- Mengirim foto, video, dan berkas sampai 64 MB, foto langsung dari kamera, pesan suara sampai lima menit, dan stiker yang pernah diunduh
-- Melihat dan membalas status
+- Mengirim foto, video, dan berkas sampai 64 MB, serta pesan suara sampai lima menit
+- Mengambil foto dan video dengan kamera di dalam aplikasi, lengkap dengan kilat, perbesaran, filter, dan deretan foto terbaru
+- Mengirim stiker dan GIF dari panel stiker, termasuk stiker bersuara, favorit dari HP utama, dan stiker buatan sendiri dari foto
+- Melihat dan membalas status, mengunduhnya, serta membuat status tulisan, foto, dan video
 - Melihat catatan panggilan. Menelepon dan menjawabnya tetap dari HP utama, karena perangkat tertaut tidak bisa menelepon
 - Menyaring chat yang belum dibaca, favorit, dan grup, membuka arsip dan komunitas, serta mengumpulkan pesan berbintang
-- Mencari chat dan memulai chat baru dari kontak
+- Mencari chat, memulai chat baru dari kontak atau nomor yang belum disimpan, serta membuat grup dan komunitas
 - Mengambil pesan lama dari HP utama
 
 Catatan

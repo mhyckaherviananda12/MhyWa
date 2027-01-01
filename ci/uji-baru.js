@@ -113,7 +113,7 @@ exports.status = async (page, cek, out) => {
 
 // Di daftar chat.
 exports.daftar = async (page, cek, out) => {
-  const { wait, text, klik, nilai, ada, hilang, foto, jumlah, kembali, ketuk, kena } = alat(page, cek, out);
+  const { wait, text, klik, nilai, ada, hilang, foto, jumlah, kembali, ketuk, kena, mati } = alat(page, cek, out);
   const tulis = async teks => { await nilai('#freshFind', e => { e.value = ''; }); await page.type('#freshFind', teks); await wait(150); };
   await page.evaluate(() => { window.__banyak = 'Adit,Agus,Bima,Citra,Dewa,Eka,Fajar,Gita,Hana,Indra,Joko,Kiki,Lala,Mega,Nina,Oki,Putri,Qori,Rizal,Umar,Vina,Wawan,Yusuf,Zaki,99 Motor'.split(',').map((name, i) => ({ id: '62877' + i + '@s.whatsapp.net', name })); });
   await klik('#chatNew'); await wait(900); await foto('hp-obrolan-baru');
@@ -146,6 +146,15 @@ exports.daftar = async (page, cek, out) => {
   await klik('#chatNew'); await wait(40); await page.evaluate(() => window.onAndroidBack()); await wait(30); await klik('#chatNew'); await wait(1000);
   cek('lembar yang ditutup lalu dibuka cepat tetap rapi', !(await hilang('#fresh')) && await jumlah('#freshList h4') === 28 && await nilai('#freshLeaf', e => e.getAnimations().length) === 0);
   await klik('#freshOff'); await wait(500);
+
+  // Kamera dari daftar chat, tujuannya dipilih belakangan.
+  await klik('#chatCam'); await wait(700); await klik('#camStrip button:nth-child(4)'); await wait(600);
+  cek('foto terbaru bisa dipilih dari kamera', await ada('pakai 4false') && await text('#camTo') === 'Pilih chat' && await mati());
+  await page.type('#camText', 'buat kamu'); await klik('#camSend'); await wait(700); await foto('hp-kamera-tujuan');
+  cek('kamera dari daftar memilih chat dulu', await text('#chatTitle') === 'Kirim ke' && await hilang('#cam'));
+  await klik('#chatList .wa-row[data-id="628333@s.whatsapp.net"]'); await wait(800);
+  cek('fotonya menunggu di chat tujuan beserta keterangannya', await text('#roomName') === 'Raka Pratama' && !(await hilang('#attachBar')) && await nilai('#chatText', e => e.value) === 'buat kamu');
+  await klik('#attachOff'); await nilai('#chatText', e => { e.value = ''; e.oninput(); }); await kembali(); await wait(200);
 
   // Layar penuh, bagian atas dan bawah tidak tertutup jam dan tombol navigasi.
   await page.evaluate(() => window.onEdges('40,0,24,0')); await wait(300); await foto('hp-tepi-daftar');

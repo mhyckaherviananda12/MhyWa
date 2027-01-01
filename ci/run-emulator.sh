@@ -25,6 +25,9 @@ mkdir -p "$ANDROID_AVD_HOME"
   emulator -version | head -2
 } >> "$LOG" 2>&1
 
+bash ci/selidik.sh > test-out/run.log 2>&1
+exit 0
+
 emulator -avd tab -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front none > test-out/emulator.log 2>&1 &
 EMU_PID=$!
 

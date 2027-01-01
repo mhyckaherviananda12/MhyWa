@@ -1680,7 +1680,7 @@
   };
   $('replyOff').onclick = function () { quote(null); };
   $('attachOff').onclick = function () { attach(null); };
-  $('attach').onclick = function () { if (isOnline) A.pickAttach(); else toast('Belum tersambung ke WhatsApp'); };
+  $('attach').onclick = function () { attachTo = null; if (isOnline) A.pickAttach(); else toast('Belum tersambung ke WhatsApp'); };
   $('chatText').oninput = function () { var t = this; stay(function () { fit(t); }); canSend(); };
   $('chatText').onfocus = function () {
     window.Stiker.close(true); setTimeout(function () { if (room) toEnd(); }, 250); };
