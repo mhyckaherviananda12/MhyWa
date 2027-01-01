@@ -208,15 +208,19 @@ js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 for i in ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION; do adb shell pm grant $PKG android.permission.$i; done
 adb shell cmd location set-location-enabled true >/dev/null 2>&1
 # GPS emulator tidak selalu menjawab, jadi sumbernya diganti sumber uji bawaan Android. Aplikasinya tetap bertanya lewat jalur yang sama.
-{ adb shell appops set com.android.shell android:mock_location allow
-  adb shell cmd location providers add-test-provider gps
-  adb shell cmd location providers set-test-provider-enabled gps true; } > "$OUT/lokasi.txt" 2>&1
-( for i in $(seq 1 30); do adb shell cmd location providers set-test-provider-location gps --location -7.7713,110.3775 --accuracy 10 >> "$OUT/lokasi.txt" 2>&1; sleep 1; done ) &
+# adb di sini berjalan sebagai root, sedangkan sumber uji hanya boleh dipasang oleh pengguna shell (2000).
+GPS="adb shell su 2000 cmd location providers"
+{ adb emu geo fix 110.3775 -7.7713
+  adb shell appops set com.android.shell android:mock_location allow
+  $GPS add-test-provider gps
+  $GPS set-test-provider-enabled gps true; } > "$OUT/lokasi.txt" 2>&1
+( for i in $(seq 1 30); do $GPS set-test-provider-location gps --location -7.7713,110.3775 --accuracy 10 2>&1 | head -4 >> "$OUT/lokasi.txt"; sleep 1; done ) &
 js "document.querySelector('#attach').click(); document.querySelectorAll('#lamMenu button')[2].click(); 'ok'" >/dev/null
 tunggu_js "/Akurat/.test((document.querySelector('.lokasiku')||{}).textContent)" 25 >/dev/null
 js "window.__l=''; window.__p=window.onPlace; window.onPlace=function(e,p){ window.__l = e || p.lat.toFixed(3) + ' ' + p.lon.toFixed(3); window.__p(e,p); }; Android.where(); 'ok'" >/dev/null; sleep 9
 periksa "lokasi HP terbaca" "window.__l + ' ' + document.querySelector('.lokasiku').textContent" "^-7.77[0-9] 110.37[0-9] Akurat"
 layar 25e_lokasi
+adb shell dumpsys location 2>/dev/null | head -120 >> "$OUT/lokasi.txt"
 js "window.onPlace=window.__p; window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 # Polling dan acara yang tersimpan, suaranya dihitung mesin
 periksa "polling dan acara tampil dari mesin" "[].map.call(document.querySelectorAll('#msgList .wa-opt'), function(o){ return o.textContent; }).join() + ' ' + (document.querySelector('#msgList .wa-acara')||{}).textContent" "^Senin2,Selasa0 .*Uji alat"
