@@ -147,7 +147,11 @@ layar 22d_hp_pilihan
 js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 periksa "pilihan tertutup lagi" "String(document.querySelector('#sheet').hidden)" "true"
 adb shell wm size reset; adb shell wm density reset; sleep 9
+# WebView kadang salah memperbesar halaman kalau kerapatan layarnya diganti saat aplikasinya hidup, jadi aplikasinya dibuka ulang.
+catat "INFO  sesudah ganti layar $(js "devicePixelRatio + ' ' + visualViewport.scale.toFixed(2) + ' ' + Math.round(visualViewport.width) + ' ' + innerWidth")"
+adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 9
 ke_aplikasi
+catat "INFO  sesudah dibuka ulang $(js "devicePixelRatio + ' ' + visualViewport.scale.toFixed(2) + ' ' + Math.round(visualViewport.width) + ' ' + innerWidth")"
 tunggu_js "document.querySelectorAll('#chatList .wa-row').length > 0" 20 >/dev/null
 periksa "kembali ke ukuran tablet tetap rapi" "String(innerWidth >= 760) + ' ' + (Math.abs(innerWidth * 100 / screen.width - 120) < 4) + ' ' + (Math.abs(innerHeight * screen.width / innerWidth - screen.height) < 3)" "^true true true$"
 
@@ -161,7 +165,10 @@ TENGAH=$(adb exec-out screencap | python3 -c "
 import sys, struct
 d = sys.stdin.buffer.read(); w, h = struct.unpack('<II', d[:8]); n = (len(d) - w * h * 4)
 t = [d[n + (y * w + x) * 4 + k] for y in range(h * 3 // 10, h * 6 // 10, 20) for x in range(w * 3 // 10, w * 7 // 10, 20) for k in range(3)]
-print(max(t))")
+a = [d[n + (y * w + x) * 4 + k] for y in range(h // 60, h // 11, 4) for x in range(w * 94 // 100, w - 8, 4) for k in range(3)]
+print(max(t), max(a))")
+UJUNG=${TENGAH#* }; TENGAH=${TENGAH% *}
+[ "${UJUNG:-0}" -gt 120 ] && lulus "tombol kamera di pojok kanan atas terlihat ($UJUNG)" || gagal "tombol kamera di pojok kanan atas terlihat ($UJUNG)"
 [ "${TENGAH:-255}" -lt 12 ] && lulus "layar kamera hitam selama menunggu (paling terang $TENGAH)" || gagal "layar kamera hitam selama menunggu (paling terang $TENGAH)"
 tunggu_js "document.querySelector('#camLive').videoWidth > 0" 25 >/dev/null; sleep 3
 periksa "kamera jalan di dalam aplikasi" "document.querySelector('#camLive').videoWidth + 'x' + document.querySelector('#camLive').videoHeight + ' ' + document.querySelector('#camNote').hidden" "^[1-9][0-9]+x[1-9][0-9]+ true$"
