@@ -71,14 +71,14 @@ exports.ruang = async (page, cek, out) => {
   await nilai('#msgs', e => { e.scrollTop = e.scrollHeight; }); await wait(200);
 
   await klik('#roomCam'); await wait(900); await foto('hp-kamera');
-  cek('kamera terbuka di dalam aplikasi', !(await hilang('#cam')) && await ada('kamera {"ideal":"environment"} suara false') && await nilai('#camLive', e => e.videoWidth === 1280 && !e.paused) && await jumlah('#camStrip img') === 6);
-  cek('tombol kamera bisa disentuh', await kena('#camSnap') && await kena('#camOff') && await kena('#camFlash') && await kena('#camStrip button') && await kena('#camMovie'));
+  cek('kamera terbuka di dalam aplikasi', !(await hilang('#cam')) && await ada('kamera {"ideal":"environment"} suara false') && await nilai('#camLive', e => e.videoWidth === 1280 && e.videoHeight === 960 && !e.paused) && await jumlah('#camStrip img') === 6);
+  cek('tombol kamera bisa disentuh', await kena('#camSnap') && await kena('#camOff') && await kena('#camFlash') && await kena('#camSize') && await kena('#camStrip button') && await kena('#camMovie'));
   cek('tulisan FOTO di tengah', await page.evaluate(() => { const b = document.querySelector('#camPhoto').getBoundingClientRect(); return Math.abs(b.x + b.width / 2 - innerWidth / 2) < 2; }));
   await klik('#camFlash'); await klik('#camZoom'); await klik('#camWand'); await wait(100); await klik('#camLooks button:nth-child(2)'); await wait(200); await foto('hp-kamera-filter');
   cek('zoom dan filter terlihat langsung', await text('#camZoom') === '2×' && !(await hilang('#camSee')) && await nilai('#camSee', e => e.width > 500 && e.style.filter.includes('sepia') && e.style.transform === 'scale(2, 2)'));
   await klik('#camFlip'); await wait(500);
   cek('kamera bisa dibalik', await ada('kamera {"ideal":"user"}') && await nilai('#camLive', e => e.style.transform === 'scale(-1, 1)'));
-  await klik('#camSnap'); for (let i = 0; i < 40 && await hilang('#camShot'); i++) await wait(100); await wait(400);
+  await klik('#camSnap'); for (let i = 0; i < 120 && await hilang('#camShot'); i++) await wait(100); await wait(400);
   cek('hasil foto dilihat dulu dan kameranya mati', !(await hilang('#camShot')) && await nilai('#camView img', e => e.naturalWidth > 300) && await text('#camTo') === 'Kelas Mekatronika E1' && await mati());
   await foto('hp-kamera-hasil');
   await page.type('#camText', 'dari kamera'); await klik('#camSend'); await wait(1300);
@@ -86,50 +86,49 @@ exports.ruang = async (page, cek, out) => {
   // Foto diambil penuh dari sensornya, dipotong persis seperti pratinjaunya. Kalau gagal, pratinjaunya yang dipakai.
   const jepret = async cara => {
     await page.evaluate(c => { window.__jepret = c; }, cara); await klik('#roomCam'); await wait(900); await klik('#camSnap');
-    for (let i = 0; i < 40 && await hilang('#camShot'); i++) await wait(100);
+    for (let i = 0; i < 120 && await hilang('#camShot'); i++) await wait(100);
+    if (await hilang('#camShot')) console.log('jepretan ' + cara + ' tidak jadi', await page.evaluate(() => JSON.stringify([document.querySelector('#cam').hidden, document.querySelector('#camSnap').className, document.querySelector('#camLive').videoWidth, Kamera.how, document.querySelector('#camBox').getAttribute('style'), window.__calls.slice(-6)])));
     await wait(300);
-    const r = await page.evaluate(() => { const i = document.querySelector('#camView img'), l = document.querySelector('.cam-stage'), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 60; c.height = 120; x.drawImage(i, 0, 0, 60, 120); const d = x.getImageData(0, 0, 60, 120).data; let merah = 0; for (let n = 0; n < d.length; n += 4) if (d[n] > 200 && d[n + 1] < 60) merah++; return { w: i.naturalWidth, h: i.naturalHeight, bentuk: Math.abs(i.naturalWidth / i.naturalHeight - l.clientWidth / l.clientHeight) < .01, merah, cara: Kamera.how, hd: !document.querySelector('#camHd').hidden }; });
+    const r = await page.evaluate(() => { const i = document.querySelector('#camView img'), l = { clientWidth: 3, clientHeight: 4 }, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 60; c.height = 120; x.drawImage(i, 0, 0, 60, 120); const d = x.getImageData(0, 0, 60, 120).data; let merah = 0; for (let n = 0; n < d.length; n += 4) if (d[n] > 200 && d[n + 1] < 60) merah++; return { w: i.naturalWidth, h: i.naturalHeight, bentuk: Math.abs(i.naturalWidth / i.naturalHeight - l.clientWidth / l.clientHeight) < .01, merah, cara: Kamera.how, hd: !document.querySelector('#camHd').hidden }; });
     await foto('hp-jepret-' + (cara || 'penuh')); await kembali(); await kembali(); await wait(500); return r;
   };
   const penuh = await jepret('');
   cek('foto diambil penuh dari sensor', penuh.cara === 'penuh 4000x3000' && penuh.h > 2200 && penuh.bentuk && penuh.merah === 0 && penuh.hd && await ada('jepret 4000x3000') || console.log(JSON.stringify(penuh)));
-  for (const [c, kata] of [['gagal', 'gagal'], ['miring', 'arahnya'], ['hitam', 'terangnya']]) { const r = await jepret(c); cek('jepretan ' + c + ' memakai gambar pratinjau', r.cara.includes(kata) && r.h === 720 && r.bentuk && !r.hd || console.log(JSON.stringify(r))); }
+  for (const [c, kata] of [['gagal', 'gagal'], ['miring', 'arahnya'], ['hitam', 'terangnya']]) { const r = await jepret(c); cek('jepretan ' + c + ' memakai gambar pratinjau', r.cara.includes(kata) && r.h === 960 && r.bentuk && !r.hd || console.log(JSON.stringify(r))); }
   await page.evaluate(() => { window.__jepret = ''; window.__lambat = 1200; }); await klik('#roomCam'); await wait(700); await foto('hp-kamera-menunggu');
-  cek('layarnya hitam sebelum kameranya siap', await nilai('#camLive', e => getComputedStyle(e).opacity === '0' && getComputedStyle(e.parentNode).backgroundColor === 'rgb(0, 0, 0)') && await hilang('#camSee'));
+  cek('layarnya hitam sebelum kameranya siap', await nilai('#camLive', e => getComputedStyle(e).opacity === '0' && getComputedStyle(e.closest('.cam-stage')).backgroundColor === 'rgb(0, 0, 0)') && await hilang('#camSee'));
   await wait(1400);
   cek('lalu gambarnya muncul', await nilai('#camLive', e => getComputedStyle(e).opacity === '1'));
   await klik('#camFlip'); await wait(300); cek('membalik kamera juga lewat hitam', await nilai('#camLive', e => getComputedStyle(e).opacity === '0'));
   await page.evaluate(() => { window.__lambat = 0; }); await wait(1600); cek('gambar kamera baliknya muncul', await nilai('#camLive', e => getComputedStyle(e).opacity === '1')); await kembali(); await wait(500);
 
-  // Mode malam. Terangnya diukur di pratinjau dan di hasil fotonya, dibandingkan dengan gambar aslinya yang gelap.
-  await page.evaluate(() => { window.__gelap = true; }); await klik('#roomCam'); await wait(900); await foto('hp-malam-mati');
-  const terang = sel => nilai(sel, e => { const c = document.createElement('canvas'); c.width = 40; c.height = 40; const x = c.getContext('2d'); x.drawImage(e, 0, 0, 40, 40); const d = x.getImageData(0, 0, 40, 40).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return Math.round(s / 4800); });
-  const gelap = await terang('#camLive');
-  await klik('#camFlip'); await wait(600); await klik('#camNight'); await wait(4500); await foto('hp-malam-nyala');
-  const nyala = await terang('#camSee');
-  cek('di tempat gelap lensanya diminta mengumpulkan cahaya', await ada('cahaya 1') && await ada('cahaya 2'));
-  cek('mode malam membuat pratinjaunya jauh lebih terang', gelap < 40 && nyala > gelap * 3 && await nilai('#camNight', e => e.classList.contains('on')) || console.log(gelap, nyala));
-  await page.evaluate(() => { window.__tahan = false; new MutationObserver(() => { const b = document.querySelector('#camHold'); if (!b.hidden && b.offsetWidth > 100) window.__tahan = true; }).observe(document.querySelector('#camHold'), { attributes: true }); });
-  await klik('#camSnap'); for (let i = 0; i < 60 && await hilang('#camHold'); i++) await wait(25);
-  await foto('hp-malam-tahan');
-  for (let i = 0; i < 20 && !(await page.evaluate(() => window.__tahan)); i++) await wait(100);
-  cek('saat menjepret diminta menahan HP', await page.evaluate(() => window.__tahan));
-  for (let i = 0; i < 40 && await hilang('#camShot'); i++) await wait(250);
-  await wait(300); await foto('hp-malam-hasil');
-  const hasil = await terang('#camView img');
-  cek('hasil foto mode malam ikut terang', hasil > gelap * 3 && await hilang('#camHold') || console.log(gelap, hasil));
-  // Di tempat terang hasilnya tidak boleh jadi putih.
-  await page.evaluate(() => { window.__gelap = false; window.__terang = true; window.__calls = window.__calls.filter(c => !c.startsWith('cahaya')); }); await kembali(); for (let i = 0; i < 60 && !(await ada('toast Di sini sudah terang')); i++) await wait(50);
-  cek('diberi tahu kalau tempatnya sudah terang', await ada('toast Di sini sudah terang')); await wait(3000); await foto('hp-malam-terang');
-  const siang = await page.evaluate(() => window.__ev ? -1 : 0) + await terang('#camLive'), dilihat = await terang('#camSee');
-  cek('di tempat terang mode malam tidak memutihkan gambar', siang > 130 && siang < 225 && Math.abs(dilihat - siang) < 14 && !(await ada('cahaya')) || console.log(siang, dilihat));
-  await klik('#camSnap'); for (let i = 0; i < 60 && await hilang('#camShot'); i++) await wait(250);
-  await wait(300); await foto('hp-malam-terang-hasil');
-  const jadi = await terang('#camView img'); cek('hasil fotonya juga tidak', Math.abs(jadi - siang) < 16 || console.log(siang, jadi));
-  await page.evaluate(() => { window.__terang = false; });
-  await kembali(); await klik('#camNight'); await wait(500);
-  cek('mode malam bisa dimatikan', await hilang('#camSee') && await nilai('#camLive', e => e.videoWidth === 1280));
-  await kembali(); await page.evaluate(() => { window.__gelap = false; });
+  // Ukuran foto. Hasilnya dibandingkan dengan yang terlihat di kotak pratinjau, dihitung sendiri oleh uji ini.
+  const ukuran = async (i, lebar) => {
+    await page.evaluate(l => { window.__diam = true; window.__lebar = l; }, lebar); await klik('#roomCam'); await wait(900);
+    if (i) { await klik('#camSize'); await wait(250); if (i === 2) await foto('hp-ukuran-pilih'); await klik(`#camSizes button:nth-child(${i})`); await wait(400); }
+    const nama = await text('#camSize'); await foto('hp-ukuran-' + nama.replace(':', '-') + (lebar ? '-lebar' : ''));
+    const kotak = await page.evaluate(() => {
+      const v = document.querySelector('#camLive'), b = document.querySelector('#camBox').getBoundingClientRect(), t = document.querySelector('.cam-stage').getBoundingClientRect(), k = Math.max(b.width / v.videoWidth, b.height / v.videoHeight), w = b.width / k, h = b.height / k, c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = c.height = 24; x.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, 24, 24); window.__lihat = x.getImageData(0, 0, 24, 24).data;
+      return { r: b.width / b.height, layar: t.width / t.height, pas: b.left >= t.left - 1 && b.right <= t.right + 1 && b.top >= t.top - 1 && b.bottom <= t.bottom + 1, atas: Math.round(b.top - t.top) };
+    });
+    await klik('#camSnap'); for (let n = 0; n < 120 && await hilang('#camShot'); n++) await wait(100); await wait(300);
+    const jadi = await nilai('#camView img', e => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 24; x.drawImage(e, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data; let s = 0, n = 0; for (let i = 0; i < d.length; i++) if (i % 4 < 3) { s += Math.abs(d[i] - window.__lihat[i]); n++; } return { r: e.naturalWidth / e.naturalHeight, h: e.naturalHeight, beda: s / n }; });
+    await kembali(); const tetap = await text('#camSize'); await kembali(); await wait(500);
+    return Object.assign(kotak, { nama, jadi, tetap });
+  };
+  for (const [i, nama, r, lebar] of [[0, '3:4', .75, false], [2, '9:16', .5625, false], [3, '1:1', 1, false], [4, 'Full', 0, false], [0, '3:4', .75, true]]) {
+    const u = await ukuran(i, lebar), mau = r || u.layar;
+    cek('ukuran ' + nama + (i ? '' : ' bawaan') + (lebar ? ' dari siaran lebar' : ''), u.nama === nama && u.tetap === nama && u.pas && Math.abs(u.r - mau) < .01 && Math.abs(u.jadi.r - mau) < .01 && u.jadi.h > 2000 && u.jadi.beda < 7 || console.log(JSON.stringify(u)));
+  }
+  await page.evaluate(() => { window.__diam = window.__lebar = false; });
+  await klik('#roomCam'); await wait(700); await klik('#camSize'); await wait(300);
+  cek('pilihan ukuran bisa disentuh semua', await kena('#camSizes button') && await kena('#camSizes button:nth-child(4)') && await kena('#camOff') && await page.$$eval('#camSizes button', l => l.map(e => e.textContent + (e.classList.contains('on') ? '*' : '')).join()) === '3:4*,9:16,1:1,Full');
+  cek('kembali menutup pilihannya dulu', await kembali() && await hilang('#camSizes') && !(await hilang('#camSize')) && !(await hilang('#camFlash')) && !(await hilang('#cam')));
+  cek('tidak ada lagi tombol mode malam', await jumlah('#camNight') === 0 && await jumlah('#camHold') === 0);
+  await klik('#camMovie'); await wait(700);
+  cek('video selalu 9 banding 16', await hilang('#camSize') && await nilai('#camBox', e => Math.abs(e.clientWidth / e.clientHeight - .5625) < .01) && await ada('kamera {"ideal":"environment"} suara true') || console.log(await nilai('#camBox', e => e.clientWidth + 'x' + e.clientHeight)));
+  await kembali(); await wait(500);
 
   await klik('#roomCam'); await wait(600); await klik('#camMovie'); await wait(500);
   const mp4 = await page.evaluate(() => ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'].some(t => MediaRecorder.isTypeSupported(t)));
@@ -186,7 +185,7 @@ exports.status = async (page, cek, out) => {
   cek('warna status tulisan bisa diganti', await warna() !== awal && !(await nilai('#postSend', e => e.disabled)));
   await klik('#postSend'); await wait(900);
   cek('status tulisan terkirim', await ada('chat postStatus {"text":"Semangat kuliahnya"') && await hilang('#post') && /^Status saya(Baru saja|\dm lalu)$/.test(await text('.wa-mine .wa-story .wa-name')));
-  await klik('.wa-mine > .wa-ic'); await wait(700); await klik('#camSnap'); for (let i = 0; i < 40 && await hilang('#camShot'); i++) await wait(100); await wait(300);
+  await klik('.wa-mine > .wa-ic'); await wait(700); await klik('#camSnap'); for (let i = 0; i < 120 && await hilang('#camShot'); i++) await wait(100); await wait(300);
   cek('foto untuk status', await text('#camTo') === 'Status saya');
   await klik('#camSend'); await wait(1000);
   cek('foto terkirim ke status', await ada('chat sendFile {"chat":"status"') && await jumlah('.wa-mine .segs circle') === 2 && await mati());

@@ -5,8 +5,10 @@
   var $ = function (id) { return document.getElementById(id); }, el = K.el, icon = K.icon;
   var live = $('camLive'), see = $('camSee');
   var on = false, goal = '', movie = false, front = false, stream = null, track = null, caps = {}, turn = 0;
-  var flash = 1, night = false, look = 0, zoom = 1, near = 1, busy = false, rec = null, shot = null, moving = null, recent = [];
+  var flash = 1, size = 0, look = 0, zoom = 1, near = 1, busy = false, rec = null, shot = null, moving = null, recent = [];
   var FLASH = [['boltoff', 'Kilat mati'], ['bolta', 'Kilat otomatis'], ['bolt', 'Kilat nyala']];
+  // Lebar dibagi tinggi saat HP tegak. Full mengikuti layarnya.
+  var SIZES = [['3:4', 3 / 4], ['9:16', 9 / 16], ['1:1', 1], ['Full', 0]];
   var LOOKS = [['Asli', ''], ['Hangat', 'sepia(.34) saturate(1.3)'], ['Dingin', 'hue-rotate(-14deg) saturate(1.1) brightness(1.04)'], ['Cerah', 'brightness(1.12) contrast(1.07) saturate(1.32)'], ['Pudar', 'contrast(.86) brightness(1.1) saturate(.76)'], ['Mono', 'grayscale(1) contrast(1.14)']];
   var MP4 = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'].filter(function (t) { return window.MediaRecorder && window.MediaRecorder.isTypeSupported(t); })[0];
   var LONGEST = 90; // detik
@@ -19,13 +21,15 @@
     if (on) return;
     if (!K.online()) return K.toast('Belum tersambung ke WhatsApp');
     if (moving) moving.stop();
-    on = true; goal = to; movie = false; zoom = near = 1; night = false; look = 0; recent = [];
+    on = true; goal = to; movie = false; zoom = near = 1; size = look = 0; recent = [];
     $('camStrip').textContent = '';
     $('camPull').hidden = true;
     $('camLooks').hidden = true;
     $('camShot').hidden = true;
+    sizes(false);
     $('cam').hidden = false;
     Chat.covered();
+    fit();
     draw();
     moving = Gerak.play($('cam'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 380, { heavy: true, done: function () { moving = null; } });
     start().then(function (ok) { if (ok && on) A.recent(); });
@@ -43,7 +47,7 @@
   }
   function back() {
     if (!on) return false;
-    if (shot) again(); else if (rec) endMovie(true); else close();
+    if (shot) again(); else if (!$('camSizes').hidden) sizes(false); else if (rec) endMovie(true); else close();
     return true;
   }
 
@@ -67,8 +71,8 @@
     var my = turn;
     $('camNote').hidden = true;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { refuse(); return Promise.resolve(false); }
-    // Gambar yang lebih jarang memberi kamera waktu mengumpulkan cahaya lebih lama.
-    return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: front ? 'user' : 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: night && !movie ? 12 : 30 } }, audio: movie && !!MP4 }).then(function (s) {
+    // Sensornya 4 banding 3, jadi itu yang diminta untuk foto supaya tidak ada pinggir yang hilang.
+    return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: front ? 'user' : 'environment' }, width: { ideal: 1920 }, height: { ideal: movie ? 1080 : 1440 }, frameRate: { ideal: 30 } }, audio: movie && !!MP4 }).then(function (s) {
       if (my !== turn || !on || shot) { s.getTracks().forEach(function (t) { t.stop(); }); return false; }
       stream = s;
       track = s.getVideoTracks()[0];
@@ -77,9 +81,7 @@
       live.play().catch(function () { /* diputar sendiri saat siap */ });
       reveal(my);
       if (!movie) learn(track);
-      setZoom(keepZoom ? zoom : 1);
-      keepZoom = false;
-      ev = 0; evTop = caps.exposureCompensation ? Math.min(2, Math.floor(caps.exposureCompensation.max)) : 0;
+      setZoom(1);
       draw();
       return true;
     }, function () { if (my === turn && on) refuse(); return false; });
@@ -95,8 +97,10 @@
     $('camSnap').setAttribute('aria-label', rec ? 'Berhenti merekam' : movie ? 'Mulai merekam' : 'Ambil foto');
     K.put('camFlash', FLASH[flash][0]);
     $('camFlash').setAttribute('aria-label', FLASH[flash][1]);
-    $('camNight').classList.toggle('on', night);
-    $('camNight').hidden = movie;
+    $('camSize').textContent = SIZES[size][0];
+    $('camSize').setAttribute('aria-label', 'Ukuran foto ' + SIZES[size][0]);
+    $('camSize').hidden = movie || !$('camSizes').hidden;
+    Array.prototype.forEach.call($('camSizes').children, function (b, i) { b.classList.toggle('on', i === size); });
     $('cam').classList.toggle('movie', movie);
     $('camWand').classList.toggle('on', look > 0);
     $('camZoom').textContent = (Math.round(zoom * 10) / 10 + '').replace('.', ',') + '×';
@@ -107,11 +111,42 @@
     Array.prototype.forEach.call($('camLooks').children, function (b, i) { b.classList.toggle('on', i === look); });
   }
 
-  /* ---------- Mode malam ---------- */
+  /* ---------- Ukuran foto ---------- */
 
-  // Pratinjaunya digambar sendiri di atas video, jadi terang dan filternya pasti terlihat di semua HP. Beberapa gambar
-  // dicampur supaya bintiknya berkurang, lalu bagian gelapnya diangkat tanpa membuat lampu jadi putih semua.
-  var mix = document.createElement('canvas'), lift = 2.4, goalLift = 2.4, painting = false, seen = -1, count = 0, tiny = document.createElement('canvas');
+  // Kotak gambarnya dibuat persis seukuran pilihannya, jadi yang terlihat itulah yang jadi fotonya. Saat HP dimiringkan
+  // ukurannya ikut rebah. Video selalu 9:16, sama dengan yang direkam.
+  var stage = $('camBox').parentNode, shape = 1;
+  function fit() {
+    var W = stage.clientWidth, H = stage.clientHeight, r = movie ? 9 / 16 : SIZES[size][1], s = $('camBox').style;
+    if (!W || !H) return;
+    if (r && W > H) r = 1 / r;
+    shape = r || W / H;
+    var w = Math.min(W, H * shape), h = w / shape, bar = 74, keys = 129;
+    s.width = w + 'px'; s.height = h + 'px';
+    s.left = (W - w) / 2 + 'px';
+    // Di bawah tombol atas kalau muat, selain itu di tengah.
+    s.top = (h <= H - bar ? bar + Math.max(0, (H - bar - keys - h) / 2) : (H - h) / 2) + 'px';
+  }
+  new ResizeObserver(fit).observe(stage);
+  function resize(i) {
+    sizes(false);
+    if (i === size || busy) return;
+    size = i;
+    fit(); draw();
+    Gerak.play($('camBox'), [{ opacity: 0 }, { opacity: 1 }], 240);
+  }
+  function sizes(yes) {
+    if ($('camSizes').hidden === !yes) return;
+    $('camSizes').hidden = !yes;
+    $('camSize').hidden = yes || movie;
+    $('camFlash').hidden = yes;
+    if (yes) Gerak.play($('camSizes'), [{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], 200);
+  }
+
+  /* ---------- Filter ---------- */
+
+  // Pratinjau berfilter digambar sendiri di atas video, jadi pasti terlihat di semua HP.
+  var painting = false, seen = -1, tiny = document.createElement('canvas');
   tiny.width = 32; tiny.height = 24;
   function glow(from) { // terang rata-rata, nol sampai satu
     var x = tiny.getContext('2d', { willReadFrequently: true }), sum = 0;
@@ -120,112 +155,24 @@
     for (var i = 0; i < d.length; i += 4) sum += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
     return sum / (d.length / 4) / 255;
   }
-  // Pangkat yang membuat gambar segelap itu tampil dengan terang yang enak dilihat.
-  // Tempat yang sudah terang dibiarkan seperti aslinya.
-  function power(mean) { return Math.max(1, Math.min(8, -.62 / Math.log(1 - Math.min(.9, Math.max(.01, mean))))); }
-  // Lensa diminta mengumpulkan cahaya lebih banyak setapak demi setapak, hanya selama gambarnya memang gelap. Tapak yang
-  // ternyata kelewat terang tidak dicoba lagi, supaya gambarnya tidak berkedip.
-  var ev = 0, evTop = 0;
-  function expose(mean) {
-    var to = mean < .2 && ev < evTop ? ev + 1 : mean > .5 && ev > 0 ? ev - 1 : ev;
-    if (to === ev) return;
-    if (to < ev) evTop = to;
-    ev = to;
-    tune({ exposureMode: 'continuous', exposureCompensation: ev }).catch(function () { evTop = ev = 0; });
-  }
   function paint() {
-    var want = on && !movie && !shot && (night || look > 0);
-    if (!want) see.hidden = true;
-    if (want && !painting) { painting = true; seen = -1; count = 0; requestAnimationFrame(step); }
+    var yes = on && !movie && !shot && look > 0;
+    if (!yes) see.hidden = true;
+    if (yes && !painting) { painting = true; seen = -1; requestAnimationFrame(step); }
   }
   function step() {
-    if (!on || movie || shot || !night && !look) { painting = false; see.hidden = true; return; }
+    if (!on || movie || shot || !look) { painting = false; see.hidden = true; return; }
     requestAnimationFrame(step);
-    if (!stream || live.readyState < 2 || !live.videoWidth || live.currentTime === seen || catching) return;
+    if (!stream || live.readyState < 2 || !live.videoWidth || live.currentTime === seen) return;
     seen = live.currentTime;
-    var k = Math.min(1, (night ? 960 : 1600) / Math.max(live.videoWidth, live.videoHeight)), w = Math.round(live.videoWidth * k), h = Math.round(live.videoHeight * k), x = see.getContext('2d');
+    var k = Math.min(1, 1600 / Math.max(live.videoWidth, live.videoHeight)), w = Math.round(live.videoWidth * k), h = Math.round(live.videoHeight * k);
     see.hidden = false;
-    if (see.width !== w || see.height !== h) { see.width = mix.width = w; see.height = mix.height = h; count = 0; }
-    if (!night) { x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.drawImage(live, 0, 0, w, h); return; }
-    var m = mix.getContext('2d');
-    m.globalAlpha = count ? .42 : 1;
-    m.drawImage(live, 0, 0, w, h);
-    if (count % 5 === 0) { var mean = glow(mix); goalLift = power(mean); if (count % 10 === 5 && !busy) expose(mean); if (count === 15 && !ev && goalLift === 1) K.toast('Di sini sudah terang, jadi tidak banyak berubah'); }
-    lift = count ? lift + (goalLift - lift) * .25 : goalLift;
-    count++;
-    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
-    x.drawImage(mix, 0, 0);
-    x.globalCompositeOperation = 'screen';
-    for (var left = lift - 1; left > .02; left--) { x.globalAlpha = Math.min(1, left); x.drawImage(mix, 0, 0); }
-  }
-
-  function nextFrame() {
-    return new Promise(function (ok) {
-      var was = live.currentTime, since = Date.now();
-      (function wait() { if (live.currentTime !== was || Date.now() - since > 220) ok(); else requestAnimationFrame(wait); })();
-    });
-  }
-  // Gambar abu-abu kecil untuk mencari geseran tangan.
-  function gray(d, w, h, q) {
-    var gw = Math.floor(w / q), gh = Math.floor(h / q), g = new Float32Array(gw * gh);
-    for (var y = 0; y < gh; y++) for (var x = 0; x < gw; x++) { var i = ((y * q + (q >> 1)) * w + x * q + (q >> 1)) * 4; g[y * gw + x] = d[i] + d[i + 1] * 2 + d[i + 2]; }
-    return { g: g, w: gw, h: gh };
-  }
-  function shift(a, b, cx, cy, r) { // geseran b terhadap a yang paling cocok
-    var best = Infinity, at = [cx, cy], edge = r + Math.max(Math.abs(cx), Math.abs(cy)) + 1;
-    for (var dy = cy - r; dy <= cy + r; dy++) for (var dx = cx - r; dx <= cx + r; dx++) {
-      var sum = 0;
-      for (var y = edge; y < a.h - edge && sum < best; y += 2) for (var x = edge; x < a.w - edge; x += 2) sum += Math.abs(a.g[y * a.w + x] - b.g[(y + dy) * a.w + x + dx]);
-      if (sum < best) { best = sum; at = [dx, dy]; }
-    }
-    return at;
-  }
-  var catching = false;
-  // Sepuluh gambar berurutan disejajarkan lalu dirata-ratakan. Bagian yang bergerak memakai gambar pertama saja.
-  function nightShot() {
-    var c = frame(1600, true), x = c.getContext('2d', { willReadFrequently: true }), w = c.width, h = c.height, N = 10, n = w * h;
-    var ref = x.getImageData(0, 0, w, h).data, sum = new Float32Array(n * 3), hits = new Uint8Array(n).fill(1), far = gray(ref, w, h, 16), fine = gray(ref, w, h, 4), i, k;
-    for (i = k = 0; i < n * 4; i += 4, k += 3) { sum[k] = ref[i]; sum[k + 1] = ref[i + 1]; sum[k + 2] = ref[i + 2]; }
-    catching = true;
-    $('camHold').hidden = false;
-    var ring = $('camHold').firstChild;
-    function more(f) {
-      if (f >= N || !track) return Promise.resolve();
-      ring.style.setProperty('--isi', Math.round(f / (N - 1) * 100) + '%');
-      return nextFrame().then(function () {
-        if (!track) return;
-        frame(1600, true, c);
-        var d = x.getImageData(0, 0, w, h).data, a = shift(far, gray(d, w, h, 16), 0, 0, 4), b = shift(fine, gray(d, w, h, 4), a[0] * 4, a[1] * 4, 3), dx = b[0] * 4, dy = b[1] * 4;
-        for (var y = Math.max(0, -dy), y2 = Math.min(h, h - dy); y < y2; y++) for (var p = Math.max(0, -dx), p2 = Math.min(w, w - dx); p < p2; p++) {
-          var t = y * w + p, r = t * 4, s = ((y + dy) * w + p + dx) * 4;
-          if (Math.abs(d[s] - ref[r]) + Math.abs(d[s + 1] - ref[r + 1]) + Math.abs(d[s + 2] - ref[r + 2]) > 84) continue;
-          var q = t * 3;
-          sum[q] += d[s]; sum[q + 1] += d[s + 1]; sum[q + 2] += d[s + 2]; hits[t]++;
-        }
-        return pause(0).then(function () { return more(f + 1); });
-      });
-    }
-    return more(1).then(function () {
-      var out = x.createImageData(w, h), o = out.data, mean = 0, steps = 0, table = new Uint8ClampedArray(1024), t;
-      for (t = 0; t < n; t += 37) { mean += (sum[t * 3] * .3 + sum[t * 3 + 1] * .59 + sum[t * 3 + 2] * .11) / hits[t]; steps++; }
-      var g = power(mean / steps / 255), rich = 1 + .16 * Math.min(1, g - 1);
-      for (t = 0; t < 1024; t++) table[t] = Math.round(255 * (1 - Math.pow(1 - t / 1023, g)));
-      for (t = 0; t < n; t++) {
-        var z = 1023 / 255 / hits[t], R = table[Math.min(1023, sum[t * 3] * z | 0)], G = table[Math.min(1023, sum[t * 3 + 1] * z | 0)], B = table[Math.min(1023, sum[t * 3 + 2] * z | 0)], L = R * .3 + G * .59 + B * .11;
-        // Warnanya ikut pudar saat diangkat, jadi dikembalikan sedikit.
-        o[t * 4] = L + (R - L) * rich; o[t * 4 + 1] = L + (G - L) * rich; o[t * 4 + 2] = L + (B - L) * rich; o[t * 4 + 3] = 255;
-      }
-      x.putImageData(out, 0, 0);
-      if (!look) return c;
-      var e = document.createElement('canvas'), ex = e.getContext('2d');
-      e.width = w; e.height = h; ex.filter = LOOKS[look][1]; ex.drawImage(c, 0, 0);
-      return e;
-    }).then(function (r) { done(); return r; }, function (e) { done(); throw e; });
-    function done() { catching = false; $('camHold').hidden = true; }
+    if (see.width !== w || see.height !== h) { see.width = w; see.height = h; }
+    see.getContext('2d').drawImage(live, 0, 0, w, h);
   }
 
   // Pengaturan lensa dikirim bersama-sama, karena yang dikirim sendirian bisa menghapus yang lain.
-  var want = {}, keepZoom = false;
+  var want = {};
   function tune(set) {
     Object.assign(want, set);
     if (!track) return Promise.resolve();
@@ -248,14 +195,13 @@
 
   /* ---------- Foto ---------- */
 
-  // raw berarti tanpa filter. to diisi ulang kalau ukurannya sudah disiapkan.
-  function frame(most, raw, to) {
-    var w = live.videoWidth, h = live.videoHeight, box = live.clientWidth / live.clientHeight, cw = w, ch = h;
-    if (w / h > box) cw = h * box; else ch = w / box;
+  function frame(most) {
+    var w = live.videoWidth, h = live.videoHeight, cw = w, ch = h;
+    if (w / h > shape) cw = h * shape; else ch = w / shape;
     cw /= near; ch /= near;
-    var k = Math.min(1, most / Math.max(cw, ch)), c = to || document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: !!raw });
-    if (!to) { c.width = Math.round(cw * k); c.height = Math.round(ch * k); }
-    x.filter = !raw && LOOKS[look][1] || 'none';
+    var k = Math.min(1, most / Math.max(cw, ch)), c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = Math.round(cw * k); c.height = Math.round(ch * k);
+    x.filter = LOOKS[look][1] || 'none';
     x.drawImage(live, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, c.width, c.height);
     return c;
   }
@@ -274,10 +220,9 @@
     }).catch(function () { /* cukup dari pratinjaunya */ });
   }
   function still(lit) {
-    var spare = frame(2048), vw = live.videoWidth, vh = live.videoHeight, before = glow(live), url = '';
+    var spare = frame(2048), vw = live.videoWidth, vh = live.videoHeight, before = glow(live), box = shape, url = '';
     function plain(why) { api.how = 'pratinjau, ' + why; return spare; }
     if (!full) return Promise.resolve(plain('tidak ada'));
-    var box = live.clientWidth / live.clientHeight;
     return Promise.race([full.eye.takePhoto(full.size), pause(6000)]).then(function (b) {
       if (!b) return plain('terlalu lama');
       var img = new Image();
@@ -304,6 +249,12 @@
       });
     }).catch(function () { return plain('gagal'); }).then(function (c) { if (url) URL.revokeObjectURL(url); return c; });
   }
+  // toBlob menunggu halamannya menganggur, kadang sampai enam detik. Yang ini langsung jadi.
+  function pack(c) {
+    var s = atob(c.toDataURL('image/jpeg', .9).split(',')[1]), u = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return new Blob([u], { type: 'image/jpeg' });
+  }
   function isDark() {
     return glow(live) < .22;
   }
@@ -313,15 +264,17 @@
     window.Native.vibrate(12);
     $('camSnap').classList.add('jepret');
     function free() { busy = false; $('camSnap').classList.remove('jepret'); }
-    var lit = flash === 2 || flash === 1 && !night && isDark(), white = $('camWhite');
+    var lit = flash === 2 || flash === 1 && isDark(), white = $('camWhite');
     var ready = !lit ? Promise.resolve() : front ? (white.hidden = false, pause(260)) : torch(true).then(function () { return pause(420); });
-    ready.then(function () { return night ? nightShot() : still(lit); }).then(function (c) {
+    ready.then(function () { return still(lit); }).then(function (c) {
       if (!on) return free();
+      var b = pack(c);
       live.pause();
       if (lit && !front) torch(false);
       white.hidden = false;
       Gerak.play(white, [{ opacity: .9 }, { opacity: 0 }], 240, { done: function () { white.hidden = true; } });
-      c.toBlob(function (b) { free(); if (on && b) show({ blob: b, mime: 'image/jpeg', w: c.width, h: c.height, sharp: c.sharp }); }, 'image/jpeg', .9);
+      free();
+      show({ blob: b, mime: 'image/jpeg', w: c.width, h: c.height, sharp: c.sharp });
     }).catch(function () { free(); K.toast('Fotonya gagal diambil'); });
   }
 
@@ -435,12 +388,16 @@
     b.onclick = function () { look = i; draw(); };
     $('camLooks').appendChild(b);
   });
-  K.put('camOff', 'close'); K.put('camNight', 'moon'); K.put('camPick', 'gallery'); K.put('camWand', 'wand'); K.put('camFlip', 'flip'); K.put('camBack', 'close'); K.put('camSend', 'send');
-  $('camNight').firstChild.classList.add('full');
+  K.put('camOff', 'close'); K.put('camPick', 'gallery'); K.put('camWand', 'wand'); K.put('camFlip', 'flip'); K.put('camBack', 'close'); K.put('camSend', 'send');
   $('camPick').firstChild.classList.add('full');
   $('camOff').onclick = function () { close(); };
   $('camFlash').onclick = function () { flash = (flash + 1) % 3; draw(); K.toast(FLASH[flash][1]); };
-  $('camNight').onclick = function () { if (busy) return; night = !night; keepZoom = true; draw(); start(); K.toast(night ? 'Mode malam nyala' : 'Mode malam mati'); };
+  SIZES.forEach(function (z, i) {
+    var b = el('button', '', z[0]);
+    b.onclick = function () { resize(i); };
+    $('camSizes').appendChild(b);
+  });
+  $('camSize').onclick = function () { if (!busy) sizes(true); };
   $('camWand').onclick = function () { $('camLooks').hidden = !$('camLooks').hidden; };
   $('camPick').onclick = function () { if (!rec) window.Galeri.open(goal, { done: function () { close(); }, system: function () { K.attachTo(took); A.pickGallery(); } }); };
   // Ditarik ke atas atau diketuk, sama-sama membuka galeri.
@@ -451,7 +408,7 @@
   $('camFlip').onclick = function () { if (rec) return; front = !front; zoom = near = 1; start(); };
   $('camZoom').onclick = function () { setZoom(zoom < 1.9 ? 2 : zoom < 2.9 ? 3 : zoom < 4.9 ? 5 : 1); };
   $('camSnap').onclick = function () { if (movie) film(); else snap(); };
-  function mode(v) { if (rec || movie === v) return; movie = v; $('camLooks').hidden = true; draw(); if (MP4) start(); }
+  function mode(v) { if (rec || movie === v) return; movie = v; $('camLooks').hidden = true; sizes(false); fit(); draw(); if (MP4) start(); }
   $('camMovie').onclick = function () { mode(true); };
   $('camPhoto').onclick = function () { mode(false); };
   $('camBack').onclick = again;
@@ -461,7 +418,7 @@
   // Dua jari untuk memperbesar.
   var fingers = {}, apart = 0, base = 1;
   function gap() { var k = Object.keys(fingers); return k.length < 2 ? 0 : Math.hypot(fingers[k[0]].x - fingers[k[1]].x, fingers[k[0]].y - fingers[k[1]].y); }
-  live.addEventListener('pointerdown', function (e) { fingers[e.pointerId] = { x: e.clientX, y: e.clientY }; apart = gap(); base = zoom; });
+  live.addEventListener('pointerdown', function (e) { sizes(false); fingers[e.pointerId] = { x: e.clientX, y: e.clientY }; apart = gap(); base = zoom; });
   live.addEventListener('pointermove', function (e) {
     if (!fingers[e.pointerId]) return;
     fingers[e.pointerId] = { x: e.clientX, y: e.clientY };

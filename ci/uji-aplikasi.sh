@@ -178,19 +178,21 @@ js "document.querySelector('#camStrip button').click(); 'ok'" >/dev/null; sleep 
 periksa "foto dari deretan bisa dipakai" "String(!document.querySelector('#camShot').hidden) + ' ' + ((document.querySelector('#camView img')||{}).naturalWidth > 1)" "^true true$"
 js "window.onAndroidBack(); window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 periksa "kamera dilepas saat ditutup" "String(document.querySelector('#cam').hidden) + ' ' + document.querySelector('#camLive').srcObject" "^true null$"
-# Mode malam. Pratinjaunya digambar sendiri, lalu beberapa jepretan digabung jadi satu foto.
-TERANG="(function(e){ var c=document.createElement('canvas'), x=c.getContext('2d'), s=0; c.width=c.height=32; x.drawImage(e,0,0,32,32); x.getImageData(0,0,32,32).data.forEach(function(v,i){ if (i%4<3) s+=v; }); return Math.round(s/3072); })"
+# Ukuran foto. Tabletnya rebah, jadi 3:4 menjadi 4:3 dan seterusnya.
 js "Kamera.open('pick'); 'ok'" >/dev/null
 tunggu_js "document.querySelector('#camLive').videoWidth > 0" 25 >/dev/null; sleep 2
-js "window.__asli=$TERANG(document.querySelector('#camLive')); document.querySelector('#camNight').click(); 'ok'" >/dev/null; sleep 9
-# Kamera emulator memandang ruangan terang. Fotonya tidak boleh jadi putih semua.
-periksa "mode malam tidak merusak tempat terang" "(function(){ var a=window.__asli, b=$TERANG(document.querySelector('#camSee')); return (!document.querySelector('#camSee').hidden && b >= a - 12 && b <= Math.max(a + 12, 130)) + ' dari ' + a + ' jadi ' + b; })()" "^true "
-layar 23c_kamera_malam
-js "document.querySelector('#camSnap').click(); 'ok'" >/dev/null
-tunggu_js "!document.querySelector('#camShot').hidden" 60 >/dev/null; sleep 2
-periksa "jepretan mode malam jadi" "(function(){ var i=document.querySelector('#camView img'), b=i?$TERANG(i):-1; return !document.querySelector('#camShot').hidden + ' ' + document.querySelector('#camHold').hidden + ' ' + (i.naturalWidth > 200) + ' ' + (b <= Math.max(window.__asli + 14, 135)) + ' ' + b; })()" "^true true true true "
-layar 23d_kamera_malam_hasil
-js "window.onAndroidBack(); document.querySelector('#camNight').click(); window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
+n=0
+for u in "3:4 1.33" "9:16 1.78" "1:1 1.00" "Full LAYAR"; do
+  n=$((n+1)); nama=${u% *}; mau=${u#* }
+  js "document.querySelector('#camSize').click(); document.querySelectorAll('#camSizes button')[$((n-1))].click(); 'ok'" >/dev/null; sleep 2
+  layar "23c_ukuran_$n"
+  js "window.__k=(function(b){ return b.clientWidth / b.clientHeight; })(document.querySelector('#camBox')); window.__m='$mau' === 'LAYAR' ? (function(b){ return b.clientWidth / b.clientHeight; })(document.querySelector('.cam-stage')) : $([ "$mau" = LAYAR ] && echo 0 || echo "$mau"); document.querySelector('#camSnap').click(); 'ok'" >/dev/null
+  tunggu_js "!document.querySelector('#camShot').hidden && document.querySelector('#camView img').naturalWidth > 0" 25 >/dev/null; sleep 1
+  periksa "foto ukuran $nama" "(function(i){ var r=i.naturalWidth/i.naturalHeight; return (Math.abs(r-window.__m)<.02 && Math.abs(window.__k-window.__m)<.02) + ' ' + i.naturalWidth + 'x' + i.naturalHeight + ' ' + Kamera.how; })(document.querySelector('#camView img'))" "^true "
+  js "window.onAndroidBack(); 'ok'" >/dev/null
+  tunggu_js "document.querySelector('#camLive').videoWidth > 0" 25 >/dev/null; sleep 2
+done
+js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 # Galeri HP di dalam aplikasi, dengan satu video sungguhan di album Kamera
 adb shell mkdir -p /sdcard/DCIM/Camera
 adb push ci/contoh/rekaman.mp4 /sdcard/DCIM/Camera/VID_CONTOH.mp4 >/dev/null 2>&1

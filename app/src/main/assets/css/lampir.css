@@ -86,10 +86,8 @@ span.lihat-hd { display: inline-flex; align-items: center; height: 32px; padding
 .wa .lihat-kecil svg { position: absolute; width: 21px; height: 21px; }
 .lihat-kecil { padding-left: 2px; padding-top: 2px; }
 
-/* ---------- Kamera, mode malam ---------- */
+/* ---------- Kamera, pratinjau berfilter ---------- */
 .cam-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.cam-hold { position: absolute; left: 50%; top: 32%; z-index: 1; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 26px 18px; border-radius: 28px; background: rgba(0, 0, 0, .58); font-size: 16px; font-weight: 600; white-space: nowrap; }
-.cam-hold b { width: 74px; height: 74px; border-radius: 50%; background: conic-gradient(#FFC233 var(--isi, 0%), rgba(255, 255, 255, .28) 0); -webkit-mask: radial-gradient(circle, transparent 29px, #000 30px); mask: radial-gradient(circle, transparent 29px, #000 30px); }
 
 /* ---------- Lembar isian ---------- */
 .fresh-list .isian { padding: 0 23px; }

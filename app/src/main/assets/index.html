@@ -207,10 +207,10 @@
       <footer><span>Terlihat oleh kontakmu sesuai privasi status di HP utama</span><button class="wa-ic go" id="postSend" aria-label="Kirim status"></button></footer>
     </div>
     <div class="wa-cam" id="cam" hidden>
-      <div class="cam-stage"><video id="camLive" muted playsinline autoplay></video><canvas id="camSee" hidden></canvas><div class="cam-hold" id="camHold" hidden><b></b><span>Tahan HP sebentar</span></div><div class="cam-white" id="camWhite" hidden></div>
+      <div class="cam-stage"><div class="cam-box" id="camBox"><video id="camLive" muted playsinline autoplay></video><canvas id="camSee" hidden></canvas></div><div class="cam-white" id="camWhite" hidden></div>
         <div class="cam-note" id="camNote" hidden><p>Kameranya belum bisa dibuka. Izinkan kamera untuk MhyWa, atau pakai kamera HP.</p><button id="camOther">Buka kamera HP</button></div>
       </div>
-      <header class="wa-bar"><button class="wa-ic" id="camOff" aria-label="Tutup kamera"></button><span class="cam-time" id="camTime">0.00</span><button class="wa-ic" id="camNight" aria-label="Mode malam"></button><button class="wa-ic" id="camFlash"></button></header>
+      <header class="wa-bar"><button class="wa-ic" id="camOff" aria-label="Tutup kamera"></button><span class="cam-time" id="camTime">0.00</span><div class="cam-sizes" id="camSizes" role="group" aria-label="Ukuran foto" hidden></div><button class="wa-ic" id="camSize"></button><button class="wa-ic" id="camFlash"></button></header>
       <div class="cam-low">
         <div class="cam-looks" id="camLooks" role="group" aria-label="Filter" hidden></div>
         <button class="cam-pull" id="camPull" aria-label="Buka galeri" hidden><i></i></button>
