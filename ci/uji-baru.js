@@ -56,6 +56,18 @@ exports.ruang = async (page, cek, out) => {
   cek('mengetuk kolom ketik mengganti panel dengan papan ketik', await hilang('#stickers') && await dibalik());
   await nilai('#chatText', e => e.blur());
 
+  // Papan ketik memendekkan halamannya. Yang tadi terlihat di bawah harus tetap di bawah.
+  const tinggi = h => page.setViewport({ width: 412, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await nilai('#msgs', e => { e.scrollTop = e.scrollHeight; }); await wait(200);
+  await tinggi(560); await wait(400); await foto('hp-papan-ketik');
+  cek('pesan terakhir tetap terlihat saat papan ketik muncul', await bawah() < 5 && await dibalik());
+  await tinggi(915); await wait(400);
+  cek('dan saat papan ketik hilang', await bawah() < 5 && await dibalik());
+  await nilai('#msgs', e => { e.scrollTop -= 700; }); await wait(200);
+  const jarak = await bawah(); await tinggi(560); await wait(400); const jarak2 = await bawah(); await tinggi(915); await wait(400);
+  cek('yang sedang membaca pesan lama tidak terlempar', jarak > 600 && Math.abs(jarak - jarak2) < 3 && Math.abs(await bawah() - jarak) < 3 || console.log(jarak, jarak2, await bawah()));
+  await nilai('#msgs', e => { e.scrollTop = e.scrollHeight; }); await wait(200);
+
   await klik('#roomCam'); await wait(900); await foto('hp-kamera');
   cek('kamera terbuka di dalam aplikasi', !(await hilang('#cam')) && await ada('kamera {"ideal":"environment"} suara false') && await nilai('#camLive', e => e.videoWidth === 1280 && !e.paused) && await jumlah('#camStrip img') === 6);
   cek('tombol kamera bisa disentuh', await kena('#camSnap') && await kena('#camOff') && await kena('#camFlash') && await kena('#camStrip button') && await kena('#camMovie'));

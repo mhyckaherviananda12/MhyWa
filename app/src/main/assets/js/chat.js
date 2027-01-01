@@ -1674,7 +1674,17 @@
   $('pinBar').onclick = openPin;
   $('roomBack').onclick = leave;
   $('toEnd').onclick = toEnd;
-  $('msgs').onscroll = function () { if (atEnd()) $('toEnd').hidden = true; };
+  // Saat papan ketik muncul atau hilang, pesan yang tadi terlihat di bawah tetap di bawah.
+  var seat = { top: 0, tall: 0, wide: 0, end: true };
+  function sit() { var m = $('msgs'); seat = { top: m.scrollTop, tall: m.clientHeight, wide: m.clientWidth, end: atEnd() }; }
+  $('msgs').onscroll = function () { if (this.clientHeight === seat.tall || !seat.tall) sit(); if (atEnd()) $('toEnd').hidden = true; };
+  new ResizeObserver(function () {
+    var m = $('msgs'), was = seat;
+    if (!room || !m.clientHeight) return;
+    if (was.tall && was.wide === m.clientWidth && was.tall !== m.clientHeight) m.scrollTop = was.top + was.tall - m.clientHeight;
+    else if (was.end) toEnd();
+    sit();
+  }).observe($('msgs'));
   $('moreMsgs').onclick = function () {
     if (hasMore) { limit += 50; loadRoom(false, true); } else older(false);
   };
@@ -1682,8 +1692,7 @@
   $('attachOff').onclick = function () { attach(null); };
   $('attach').onclick = function () { attachTo = null; if (isOnline) A.pickAttach(); else toast('Belum tersambung ke WhatsApp'); };
   $('chatText').oninput = function () { var t = this; stay(function () { fit(t); }); canSend(); };
-  $('chatText').onfocus = function () {
-    window.Stiker.close(true); setTimeout(function () { if (room) toEnd(); }, 250); };
+  $('chatText').onfocus = function () { window.Stiker.close(true); };
   $('chatSend').onclick = send;
   $('chatSend').onpointerdown = function (e) { e.preventDefault(); }; // papan ketik tetap terbuka
   $('viewBack').onclick = closeView;

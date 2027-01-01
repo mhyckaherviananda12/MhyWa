@@ -121,10 +121,11 @@ js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 js "document.querySelector('#chatFilter [data-tab=status]').click(); 'ok'" >/dev/null; sleep 2
 layar 22f_hp_pembaruan
 js "document.querySelector('#chatFilter [data-tab=all]').click(); 'ok'" >/dev/null; sleep 2
-REKAM="window.__g=[]; (function f(){ window.__g.push(Math.round(document.querySelector('#chatRoom').getBoundingClientRect().left)); if (window.__g.length < 70) requestAnimationFrame(f); })();"
-HALUS="window.__g.filter(function(x, i, a){ return x > 0 && x < innerWidth && a.indexOf(x) === i; }).length"
+# Emulator menggambar dengan prosesor, jadi bingkainya bisa jarang sekali. Yang dipastikan animasinya berjalan dan berakhir di tempatnya.
+REKAM="window.__g=[]; window.__t=[]; window.__a=0; (function f(){ var r=document.querySelector('#chatRoom'); window.__g.push(Math.round(r.getBoundingClientRect().left)); window.__t.push(Math.round(performance.now())); window.__a=Math.max(window.__a, r.getAnimations().length); if (performance.now() - window.__t[0] < 3500) requestAnimationFrame(f); })();"
+RINCI="' gerak ' + window.__g.filter(function(x, i, a){ return !i || x !== a[i - 1]; }).slice(0, 12).join(',') + ' bingkai ' + window.__t.slice(0, 9).map(function(x){ return x - window.__t[0]; }).join(',')"
 js "$REKAM document.querySelector('#chatList .wa-row[data-id=\"12036@g.us\"]').click(); 'ok'" >/dev/null; sleep 5
-periksa "chat bergeser masuk" "String($HALUS > 2) + ' ' + window.__g[69] + ' ' + getComputedStyle(document.querySelector('#chatSide')).contentVisibility + ' ' + document.querySelector('#tabChat').className" "^true 0 hidden wa in-room$"
+periksa "chat bergeser masuk" "Gerak.on() + ' ' + (window.__a > 0) + ' ' + window.__g[window.__g.length - 1] + ' ' + getComputedStyle(document.querySelector('#chatSide')).contentVisibility + ' ' + document.querySelector('#tabChat').className + $RINCI" "^true true 0 hidden wa in-room gerak"
 layar 22c_hp_ruang
 # Papan ketik sungguhan. Kolom ketiknya harus naik di atasnya, tidak tertutup.
 adb shell settings put secure show_ime_with_hard_keyboard 1
@@ -132,12 +133,12 @@ js "window.__h = innerHeight; 'ok'" >/dev/null
 TITIK=$(js "(function(){ var b = document.querySelector('#chatText').getBoundingClientRect(), k = 1080 / innerWidth; return Math.round((b.x + 60) * k) + ' ' + Math.round((b.y + b.height / 2) * k); })()")
 adb shell input tap $TITIK; sleep 6
 layar 22g_hp_papan_ketik
-periksa "papan ketik tidak menutupi kolom ketik" "String(innerHeight < window.__h * .8) + ' ' + (document.querySelector('#roomWrite').getBoundingClientRect().bottom <= innerHeight + 1) + ' ' + (document.activeElement.id)" "^true true chatText$"
+periksa "papan ketik tidak menutupi kolom ketik" "String(innerHeight < window.__h * .8) + ' ' + (document.querySelector('#roomWrite').getBoundingClientRect().bottom <= innerHeight + 1) + ' ' + (document.activeElement.id) + ' ' + (document.querySelector('#msgList .m:last-child').getBoundingClientRect().bottom <= document.querySelector('#roomWrite').getBoundingClientRect().top + 1)" "^true true chatText true$"
 adb shell input keyevent KEYCODE_BACK; sleep 4
 periksa "papan ketik tertutup, layarnya penuh lagi" "String(Math.abs(innerHeight - window.__h) < 2) + ' ' + document.querySelector('#roomBox').hidden" "^true false$"
 adb shell settings put secure show_ime_with_hard_keyboard 0
 js "$REKAM window.onAndroidBack(); 'ok'" >/dev/null; sleep 5
-periksa "chat bergeser keluar" "String($HALUS > 2) + ' ' + document.querySelector('#roomBox').hidden + ' ' + getComputedStyle(document.querySelector('#chatSide')).contentVisibility + ' ' + document.querySelector('#tabChat').className" "^true true visible wa$"
+periksa "chat bergeser keluar" "Gerak.on() + ' ' + (window.__a > 0) + ' ' + document.querySelector('#roomBox').hidden + ' ' + getComputedStyle(document.querySelector('#chatSide')).contentVisibility + ' ' + document.querySelector('#tabChat').className + $RINCI" "^true true true visible wa gerak"
 js "document.querySelector('#chatMore').click(); 'ok'" >/dev/null; sleep 2
 layar 22d_hp_pilihan
 js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
