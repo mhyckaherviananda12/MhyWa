@@ -599,6 +599,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String stickerBase() { return "/stiker/"; }
         @JavascriptInterface public String galleryBase() { return "/galeri/"; }
 
+        /** Lensa utama belakang dan depan, supaya halaman tidak memakai lensa lebar. */
+        @JavascriptInterface public String lenses() { return Lenses.main(MainActivity.this); }
+
         /** Jalankan satu permintaan. Hasil lewat window.onChatCall(id, galat, isi). */
         @JavascriptInterface public void chatCall(int id, String method, String args) {
             chats.execute(() -> {

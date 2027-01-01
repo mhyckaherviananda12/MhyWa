@@ -12,7 +12,7 @@
   var LOOKS = [['Asli', ''], ['Hangat', 'sepia(.34) saturate(1.3)'], ['Dingin', 'hue-rotate(-14deg) saturate(1.1) brightness(1.04)'], ['Cerah', 'brightness(1.12) contrast(1.07) saturate(1.32)'], ['Pudar', 'contrast(.86) brightness(1.1) saturate(.76)'], ['Mono', 'grayscale(1) contrast(1.14)']];
   var MP4 = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'].filter(function (t) { return window.MediaRecorder && window.MediaRecorder.isTypeSupported(t); })[0];
   var LONGEST = 90; // detik
-  var api = { open: open, back: back, on: function () { return on; }, how: '' }; // how berisi asal foto terakhir
+  var api = { open: open, back: back, on: function () { return on; }, how: '', lens: '' }; // asal foto terakhir dan lensa yang dipakai
 
   /* ---------- Membuka dan menutup ---------- */
 
@@ -66,16 +66,44 @@
     if (live.requestVideoFrameCallback) live.requestVideoFrameCallback(go); else live.addEventListener('playing', go, { once: true });
     setTimeout(function () { if (live.readyState > 1) go(); }, 1500);
   }
+
+  // Android memilih sendiri lensa yang ukurannya paling cocok dengan permintaan, jadi bisa dapat lensa lebar 0,5. Karena itu
+  // ukurannya ditanyakan dulu ke lensa utama, lalu nomor lensa yang didapat dicocokkan. Kalau salah, lensanya diminta langsung.
+  var eyes = null, known = {};
+  function drop(s) { s.getTracks().forEach(function (t) { t.stop(); }); }
+  function number(label) { var n = /camera2? (\d+)/.exec(label || ''); return n ? n[1] : ''; }
+  function isMain(label, m) { var n = number(label); return !m || !n || +n === m.n || n === m.id; }
+  function borrow(my) {
+    var side = front ? 'front' : 'back', free = { facingMode: { ideal: front ? 'user' : 'environment' } };
+    if (!eyes) try { eyes = JSON.parse(A.lenses()); } catch (e) { eyes = {}; }
+    // Sensornya 4 banding 3, jadi itu yang diminta untuk foto supaya tidak ada pinggir yang hilang.
+    var m = eyes[side], w = !movie && m && m.w || 1920, h = movie ? 1080 : m && m.h || 1440;
+    function get(where, w, h) { return navigator.mediaDevices.getUserMedia({ video: Object.assign({ width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 30 } }, where), audio: movie && !!MP4 }); }
+    function one(id) { return { deviceId: { exact: id } }; }
+    return (known[side] ? get(one(known[side]), w, h).catch(function () { known[side] = ''; return get(free, w, h); }) : get(free, w, h)).then(function (s) {
+      if (my !== turn || isMain(s.getVideoTracks()[0].label, m)) return s;
+      drop(s);
+      return navigator.mediaDevices.enumerateDevices().then(function (all) {
+        var d = all.filter(function (d) { return d.kind === 'videoinput' && d.deviceId && number(d.label) && isMain(d.label, m); })[0];
+        if (!d) throw new Error('namanya kosong');
+        return get(one(d.deviceId), w, h);
+      }).catch(function () { return get(free, 1920, 1080); }); // ukuran yang dimiliki semua lensa, jadi yang terpilih lensa pertama
+    }).then(function (s) {
+      var t = s.getVideoTracks()[0], set = t.getSettings ? t.getSettings() : {};
+      if (number(t.label) && isMain(t.label, m) && set.deviceId) known[side] = set.deviceId;
+      return s;
+    });
+  }
   function start() {
     stop();
     var my = turn;
     $('camNote').hidden = true;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { refuse(); return Promise.resolve(false); }
-    // Sensornya 4 banding 3, jadi itu yang diminta untuk foto supaya tidak ada pinggir yang hilang.
-    return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: front ? 'user' : 'environment' }, width: { ideal: 1920 }, height: { ideal: movie ? 1080 : 1440 }, frameRate: { ideal: 30 } }, audio: movie && !!MP4 }).then(function (s) {
-      if (my !== turn || !on || shot) { s.getTracks().forEach(function (t) { t.stop(); }); return false; }
+    return borrow(my).then(function (s) {
+      if (my !== turn || !on || shot) { drop(s); return false; }
       stream = s;
       track = s.getVideoTracks()[0];
+      api.lens = track.label;
       caps = track.getCapabilities ? track.getCapabilities() : {};
       live.srcObject = s;
       live.play().catch(function () { /* diputar sendiri saat siap */ });

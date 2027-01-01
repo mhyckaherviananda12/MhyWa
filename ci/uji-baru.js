@@ -127,8 +127,28 @@ exports.ruang = async (page, cek, out) => {
   cek('kembali menutup pilihannya dulu', await kembali() && await hilang('#camSizes') && !(await hilang('#camSize')) && !(await hilang('#camFlash')) && !(await hilang('#cam')));
   cek('tidak ada lagi tombol mode malam', await jumlah('#camNight') === 0 && await jumlah('#camHold') === 0);
   await klik('#camMovie'); await wait(700);
-  cek('video selalu 9 banding 16', await hilang('#camSize') && await nilai('#camBox', e => Math.abs(e.clientWidth / e.clientHeight - .5625) < .01) && await ada('kamera {"ideal":"environment"} suara true') || console.log(await nilai('#camBox', e => e.clientWidth + 'x' + e.clientHeight)));
+  cek('video selalu 9 banding 16', await hilang('#camSize') && await nilai('#camBox', e => Math.abs(e.clientWidth / e.clientHeight - .5625) < .01) && await ada('suara true 1920x1080') || console.log(await nilai('#camBox', e => e.clientWidth + 'x' + e.clientHeight)));
   await kembali(); await wait(500);
+
+  // Lensa. Android kadang memberi lensa lebar, jadi yang didapat harus selalu dicocokkan dengan lensa utama.
+  const lensa = async (ngawur, tanpanama, angkatan) => {
+    await page.evaluate((a, b, c) => { window.__ngawur = a; window.__tanpanama = b; window.__angkatan = c; window.__calls = window.__calls.filter(c => !c.startsWith('kamera')); }, ngawur, tanpanama, angkatan);
+    await klik('#roomCam'); await wait(900);
+    const r = await page.evaluate(() => ({ lensa: Kamera.lens, hidup: window.__kamera.filter(s => s.getVideoTracks()[0].readyState === 'live').length, minta: window.__calls.filter(c => c.startsWith('kamera')).map(c => c.slice(7)), jalan: document.querySelector('#camLive').videoWidth }));
+    await kembali(); await wait(500); return r;
+  };
+  const benar = r => r.lensa === 'camera2 0, facing back' && r.hidup === 1 && r.jalan === 1280;
+  let l = await lensa(false, false, 1);
+  cek('kamera memakai lensa utama', benar(l) && l.minta[l.minta.length - 1] === '{"ideal":"environment"} suara false 1440x1080' || console.log(JSON.stringify(l)));
+  l = await lensa(true, false, 2);
+  cek('lensa lebar ditukar ke lensa utama', benar(l) && l.minta.join() === 'lensa0-1 suara false 1440x1080,{"ideal":"environment"} suara false 1440x1080,lensa0-2 suara false 1440x1080' || console.log(JSON.stringify(l)));
+  l = await lensa(true, false, 2);
+  cek('sesudahnya langsung lensa utama tanpa bolak-balik', benar(l) && l.minta.join() === 'lensa0-2 suara false 1440x1080' || console.log(JSON.stringify(l)));
+  l = await lensa(true, true, 3);
+  cek('tanpa nama lensa pun tetap lensa utama', benar(l) && l.minta[l.minta.length - 1] === '{"ideal":"environment"} suara false 1920x1080' || console.log(JSON.stringify(l)));
+  await klik('#roomCam'); await wait(700); await klik('#camFlip'); await wait(700);
+  cek('kamera depan memakai lensa depan utama', await page.evaluate(() => Kamera.lens) === 'camera2 1, facing front'); await kembali(); await wait(500);
+  await page.evaluate(() => { window.__ngawur = window.__tanpanama = false; });
 
   await klik('#roomCam'); await wait(600); await klik('#camMovie'); await wait(500);
   const mp4 = await page.evaluate(() => ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'].some(t => MediaRecorder.isTypeSupported(t)));

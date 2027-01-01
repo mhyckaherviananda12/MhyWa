@@ -172,6 +172,9 @@ UJUNG=${TENGAH#* }; TENGAH=${TENGAH% *}
 [ "${TENGAH:-255}" -lt 12 ] && lulus "layar kamera hitam selama menunggu (paling terang $TENGAH)" || gagal "layar kamera hitam selama menunggu (paling terang $TENGAH)"
 tunggu_js "document.querySelector('#camLive').videoWidth > 0" 25 >/dev/null; sleep 3
 periksa "kamera jalan di dalam aplikasi" "document.querySelector('#camLive').videoWidth + 'x' + document.querySelector('#camLive').videoHeight + ' ' + document.querySelector('#camNote').hidden" "^[1-9][0-9]+x[1-9][0-9]+ true$"
+js "window.__d=''; navigator.mediaDevices.enumerateDevices().then(function(l){ window.__d=l.filter(function(d){ return d.kind==='videoinput'; }).map(function(d){ return d.label || 'tanpa nama'; }).join(' | '); }); 'ok'" >/dev/null; sleep 2
+catat "INFO  lensa utama $(js "Android.lenses()"), daftar $(js "window.__d")"
+periksa "kamera memakai lensa utama belakang" "(function(){ var m=JSON.parse(Android.lenses()).back, n=(/camera2? (\\d+), facing back/.exec(Kamera.lens)||[])[1]; return (n!==undefined && (+n===m.n || n===m.id)) + ' ' + Kamera.lens; })()" "^true "
 periksa "deretan foto terbaru tampil" "String((document.querySelector('#camStrip img')||{}).naturalWidth > 1)" "^true$"
 layar 23a_kamera_halaman
 js "window.__kap=''; try { new ImageCapture(document.querySelector('#camLive').srcObject.getVideoTracks()[0]).getPhotoCapabilities().then(function(c){ window.__kap=c.imageWidth.max+'x'+c.imageHeight.max; }, function(e){ window.__kap=String(e); }); } catch (e) { window.__kap=String(e); } 'ok'" >/dev/null; sleep 2

@@ -90,7 +90,7 @@ const chatMock = window => {
     chatVersion: () => version, mediaBase: () => '', attachBase: () => '', faceBase: () => '',
     chatCall: (id, method, args) => { window.__calls.push('chat ' + method + ' ' + args); try { done(id, '', jawab[method](JSON.parse(args))); } catch (e) { done(id, e.message); } },
     pickAttach: () => setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'foto.jpg', mime: 'image/jpeg', size: 240000 }), 80),
-    stickerBase: () => '', galleryBase: () => '', edges: () => window.__tepi || '0,0,0,0',
+    stickerBase: () => '', galleryBase: () => '', lenses: () => JSON.stringify({ back: { n: 0, id: '0', w: 1440, h: 1080 }, front: { n: 1, id: '1', w: 1440, h: 1080 } }), edges: () => window.__tepi || '0,0,0,0',
     pickGallery: () => { window.__calls.push('galeri HP'); setTimeout(() => window.onAttach('', { file: 'logo.svg', name: 'IMG 1.jpg', mime: 'image/jpeg', size: 240000 }), 80); },
     recent: () => setTimeout(() => window.onRecent([1, 2, 3, 4, 5, 6].map(id => ({ id, video: id === 3 }))), 60),
     takeItem: (id, video, hd) => { window.__calls.push('pakai ' + id + video + hd); setTimeout(() => window.onItem('', { file: 'logo.svg', name: (video ? 'VID ' : 'IMG ') + id + (video ? '.mp4' : '.jpg'), mime: video ? 'video/mp4' : 'image/jpeg', size: 240000 }), 60); },
@@ -121,9 +121,12 @@ const kamera = () => {
     if (!window.__diam) t++;
   };
   window.__kamera = [];
-  const ambil = o => { window.__calls.push('kamera ' + JSON.stringify(o.video.facingMode) + ' suara ' + !!o.audio); if (window.__tolak) return Promise.reject(new DOMException('ditolak', 'NotAllowedError')); c.height = o.video.height.ideal === 1440 && !window.__lebar ? 960 : 720; gambar(); const s = c.captureStream(20), i = setInterval(() => { gambar(); if (s.getTracks()[0].readyState === 'ended') clearInterval(i); }, 50); window.__kamera.push(s); return Promise.resolve(s); };
+  // Lensa 0 utama, 1 depan, 2 lensa lebar. __ngawur meniru Android yang memberi lensa lebar, kecuali diminta 1920 kali 1080.
+  // __angkatan mengganti kode lensanya, __tanpanama mengosongkan nama di daftarnya.
+  const kode = n => 'lensa' + n + '-' + (window.__angkatan || 0), nama = n => 'camera2 ' + n + ', facing ' + (n === 1 ? 'front' : 'back');
+  const ambil = o => { const v = o.video, L = v.width.ideal, T = v.height.ideal; let n = v.deviceId ? [0, 1, 2].find(n => kode(n) === v.deviceId.exact) : v.facingMode.ideal === 'user' ? 1 : window.__ngawur && !(L === 1920 && T === 1080) ? 2 : 0; window.__calls.push('kamera ' + (v.deviceId ? v.deviceId.exact : JSON.stringify(v.facingMode)) + ' suara ' + !!o.audio + ' ' + L + 'x' + T); if (window.__tolak) return Promise.reject(new DOMException('ditolak', 'NotAllowedError')); if (n === undefined) return Promise.reject(new DOMException('tidak ada', 'OverconstrainedError')); c.height = L * 3 === T * 4 && !window.__lebar ? 960 : 720; gambar(); const s = c.captureStream(20), lensa = s.getVideoTracks()[0]; Object.defineProperty(lensa, 'label', { value: nama(n) }); lensa.getSettings = () => ({ deviceId: kode(n) }); const i = setInterval(() => { gambar(); if (s.getTracks()[0].readyState === 'ended') clearInterval(i); }, 50); window.__kamera.push(s); return Promise.resolve(s); };
   // __lambat menahan kameranya, supaya layar sebelum gambarnya siap bisa dilihat.
-  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: o => window.__lambat ? new Promise(r => setTimeout(r, window.__lambat)).then(() => ambil(o)) : ambil(o) } });
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: o => window.__lambat ? new Promise(r => setTimeout(r, window.__lambat)).then(() => ambil(o)) : ambil(o), enumerateDevices: () => Promise.resolve([0, 1, 2].map(n => ({ kind: 'videoinput', deviceId: window.__tanpanama ? '' : kode(n), label: window.__tanpanama ? '' : nama(n) }))) } });
   // Foto penuh dari sensor 4 banding 3. Kalau siarannya cuma 16 banding 9 (__lebar), atas dan bawah fotonya merah supaya ketahuan kalau salah potong.
   window.ImageCapture = class {
     getPhotoCapabilities() { return Promise.resolve({ imageWidth: { min: 320, max: 4000, step: 1 }, imageHeight: { min: 240, max: 3000, step: 1 } }); }
