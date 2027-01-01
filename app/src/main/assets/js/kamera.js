@@ -10,7 +10,9 @@
   // Lebar dibagi tinggi saat HP tegak. Full mengikuti layarnya.
   var SIZES = [['3:4', 3 / 4], ['9:16', 9 / 16], ['1:1', 1], ['Full', 0]];
   var LOOKS = [['Asli', ''], ['Hangat', 'sepia(.34) saturate(1.3)'], ['Dingin', 'hue-rotate(-14deg) saturate(1.1) brightness(1.04)'], ['Cerah', 'brightness(1.12) contrast(1.07) saturate(1.32)'], ['Pudar', 'contrast(.86) brightness(1.1) saturate(.76)'], ['Mono', 'grayscale(1) contrast(1.14)']];
-  var MP4 = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'].filter(function (t) { return window.MediaRecorder && window.MediaRecorder.isTypeSupported(t); })[0];
+  // Dicoba berurutan, karena perekam di tiap HP beda kesanggupannya.
+  var TYPES = ['avc1.640028,mp4a.40.2', 'avc1.42E028,mp4a.40.2', 'avc1.42E01E,mp4a.40.2', 'avc1,mp4a.40.2', ''].map(function (c) { return 'video/mp4' + (c && ';codecs=' + c); }).filter(function (t) { return window.MediaRecorder && window.MediaRecorder.isTypeSupported(t); });
+  var MP4 = TYPES.length > 0, opened = false;
   var LONGEST = 90; // detik
   var api = { open: open, back: back, on: function () { return on; }, how: '', lens: '' }; // asal foto terakhir dan lensa yang dipakai
 
@@ -72,13 +74,21 @@
   var eyes = null, known = {};
   function drop(s) { s.getTracks().forEach(function (t) { t.stop(); }); }
   function number(label) { var n = /camera2? (\d+)/.exec(label || ''); return n ? n[1] : ''; }
-  function isMain(label, m) { var n = number(label); return !m || !n || +n === m.n || n === m.id; }
+  function isMain(label, m) { var n = number(label); return !m || !n || +n === m.n; }
   function borrow(my) {
     var side = front ? 'front' : 'back', free = { facingMode: { ideal: front ? 'user' : 'environment' } };
     if (!eyes) try { eyes = JSON.parse(A.lenses()); } catch (e) { eyes = {}; }
     // Sensornya 4 banding 3, jadi itu yang diminta untuk foto supaya tidak ada pinggir yang hilang.
     var m = eyes[side], w = !movie && m && m.w || 1920, h = movie ? 1080 : m && m.h || 1440;
-    function get(where, w, h) { return navigator.mediaDevices.getUserMedia({ video: Object.assign({ width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 30 } }, where), audio: movie && !!MP4 }); }
+    function get(where, w, h) {
+      var loud = movie && MP4;
+      function go(sound) { return navigator.mediaDevices.getUserMedia({ video: Object.assign({ width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 30 } }, where), audio: sound }); }
+      // Mikrofon yang bermasalah tidak boleh ikut mematikan kameranya.
+      return go(loud).catch(function (e) {
+        if (!loud || e.name === 'NotAllowedError' && !opened) throw e;
+        return go(false).then(function (s) { K.toast('Mikrofonnya belum bisa dipakai, jadi videonya tanpa suara'); return s; });
+      });
+    }
     function one(id) { return { deviceId: { exact: id } }; }
     return (known[side] ? get(one(known[side]), w, h).catch(function () { known[side] = ''; return get(free, w, h); }) : get(free, w, h)).then(function (s) {
       if (my !== turn || isMain(s.getVideoTracks()[0].label, m)) return s;
@@ -104,6 +114,7 @@
       stream = s;
       track = s.getVideoTracks()[0];
       api.lens = track.label;
+      opened = true;
       caps = track.getCapabilities ? track.getCapabilities() : {};
       live.srcObject = s;
       live.play().catch(function () { /* diputar sendiri saat siap */ });
@@ -308,33 +319,48 @@
 
   /* ---------- Video ---------- */
 
-  function film() {
+  function film(n) {
     if (rec) return endMovie(false);
+    n = n || 0;
     if (!MP4) { // halamannya belum bisa membuat MP4, jadi meminjam kamera HP
-      K.attachTo(took);
-      return A.takeVideo();
+      return lend();
     }
     if (!stream || !live.videoWidth) return;
-    var parts = [], r = new window.MediaRecorder(stream, { mimeType: MP4, videoBitsPerSecond: 4000000, audioBitsPerSecond: 96000 }), since = Date.now();
+    var parts = [], r, since = Date.now();
+    try { r = new window.MediaRecorder(stream, { mimeType: TYPES[n], videoBitsPerSecond: 4000000, audioBitsPerSecond: 96000 }); } catch (e) { return next(n); }
     rec = { r: r, keep: true, timer: setInterval(function () {
       var s = (Date.now() - since) / 1000;
       $('camTime').textContent = K.span(s);
       if (s >= LONGEST) endMovie(false);
     }, 250) };
     $('camTime').textContent = K.span(0);
+    r.onerror = function () {
+      if (!rec || rec.r !== r) return;
+      endMovie(true);
+      next(n);
+    };
     r.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
     r.onstop = function () {
       var was = this.was, secs = (Date.now() - since) / 1000;
       if (!was || !was.keep || !on) return;
-      if (secs < .8 || !parts.length) return K.toast('Videonya terlalu pendek');
+      if (secs < .8) return K.toast('Videonya terlalu pendek');
+      if (!parts.length) return next(n);
       var c = frame(160);
       show({ blob: new Blob(parts, { type: 'video/mp4' }), mime: 'video/mp4', movie: true, secs: Math.round(secs), w: live.videoWidth, h: live.videoHeight, thumb: c.toDataURL('image/jpeg', .7).split(',')[1] });
     };
     if (flash === 2) torch(true);
-    r.start(1000);
+    try { r.start(1000); } catch (e) { endMovie(true); return next(n); }
     window.Native.vibrate(12);
     draw();
   }
+  // Perekam yang gagal diganti yang berikutnya. Kalau habis, videonya direkam kamera HP.
+  function next(n) {
+    if (!on || !movie) return;
+    if (n + 1 < TYPES.length && stream) return film(n + 1);
+    K.toast('Perekamnya belum bisa dipakai di HP ini, jadi memakai kamera HP');
+    lend();
+  }
+  function lend() { K.attachTo(took); A.takeVideo(); }
   function endMovie(throwAway) {
     if (!rec) return;
     var was = rec;

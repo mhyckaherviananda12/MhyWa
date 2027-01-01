@@ -188,6 +188,17 @@ js "document.querySelector('#camStrip button').click(); 'ok'" >/dev/null; sleep 
 periksa "foto dari deretan bisa dipakai" "String(!document.querySelector('#camShot').hidden) + ' ' + ((document.querySelector('#camView img')||{}).naturalWidth > 1)" "^true true$"
 js "window.onAndroidBack(); window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 periksa "kamera dilepas saat ditutup" "String(document.querySelector('#cam').hidden) + ' ' + document.querySelector('#camLive').srcObject" "^true null$"
+# Kamera dan mikrofon sekaligus, seperti yang diminta mode video di WebView baru. Dulu gagal karena izin pengaturan suara belum ditulis.
+js "window.__av=''; navigator.mediaDevices.getUserMedia({audio:true, video:{facingMode:'environment'}}).then(function(s){ window.__av='jalan ' + s.getAudioTracks().length + ' ' + s.getVideoTracks().length + ' ' + s.getAudioTracks()[0].readyState; s.getTracks().forEach(function(t){ t.stop(); }); }, function(e){ window.__av='gagal ' + e.name + ' ' + e.message; }); 'ok'" >/dev/null
+tunggu_js "window.__av !== ''" 25 >/dev/null
+periksa "kamera dan mikrofon bisa dipakai bersamaan" "window.__av" "^jalan 1 1 live$"
+js "Kamera.open('pick'); 'ok'" >/dev/null
+tunggu_js "document.querySelector('#camLive').videoWidth > 0" 25 >/dev/null; sleep 2
+js "document.querySelector('#camMovie').click(); 'ok'" >/dev/null; sleep 5
+periksa "mode video menampilkan kamera" "document.querySelector('#camNote').hidden + ' ' + (document.querySelector('#camLive').videoWidth > 0) + ' ' + document.querySelector('#camLive').classList.contains('siap')" "^true true true$"
+layar 23e_kamera_video
+catat "INFO  perekam MP4 di WebView ini $(js "['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4'].filter(function(t){ return window.MediaRecorder && MediaRecorder.isTypeSupported(t); }).join(' | ') || 'tidak ada'")"
+js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 # Ukuran foto. Tabletnya rebah, jadi 3:4 menjadi 4:3 dan seterusnya.
 js "Kamera.open('pick'); 'ok'" >/dev/null
 tunggu_js "document.querySelector('#camLive').videoWidth > 0" 25 >/dev/null; sleep 2

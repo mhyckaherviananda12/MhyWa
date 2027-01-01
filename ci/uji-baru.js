@@ -130,6 +130,17 @@ exports.ruang = async (page, cek, out) => {
   cek('video selalu 9 banding 16', await hilang('#camSize') && await nilai('#camBox', e => Math.abs(e.clientWidth / e.clientHeight - .5625) < .01) && await ada('suara true 1920x1080') || console.log(await nilai('#camBox', e => e.clientWidth + 'x' + e.clientHeight)));
   await kembali(); await wait(500);
 
+  // Mikrofon yang bermasalah tidak boleh mematikan kameranya, dan perekam yang gagal harus punya cadangan.
+  await page.evaluate(() => { window.__bisu = true; }); await klik('#roomCam'); await wait(700); await klik('#camMovie'); await wait(900); await foto('hp-video-bisu');
+  cek('video tetap jalan walau mikrofonnya bermasalah', await hilang('#camNote') && await nilai('#camLive', e => e.videoWidth === 1280 && !e.paused) && await ada('toast Mikrofonnya belum bisa dipakai'));
+  await page.evaluate(() => { window.__bisu = false; window.__perekam = 1; window.__calls = window.__calls.filter(c => !/^(perekam|video HP)/.test(c)); });
+  await klik('#camPhoto'); await wait(600); await klik('#camMovie'); await wait(800); await klik('#camSnap'); await wait(1500); await klik('#camSnap'); await wait(1000);
+  const jenis = await page.evaluate(() => window.__calls.filter(c => c.startsWith('perekam')).length);
+  cek('perekam pertama gagal lalu memakai yang kedua', jenis === 2 && !(await hilang('#camShot')) && await jumlah('#camView video') === 1 || console.log(jenis));
+  await kembali(); await wait(700); await page.evaluate(() => { window.__perekam = 99; }); await klik('#camSnap'); await wait(600);
+  cek('semua perekam gagal, kamera HP yang dipakai', await ada('video HP') && await ada('toast Perekamnya belum bisa dipakai'));
+  await page.evaluate(() => { window.__perekam = 0; }); await kembali(); await kembali(); await wait(500);
+
   // Lensa. Android kadang memberi lensa lebar, jadi yang didapat harus selalu dicocokkan dengan lensa utama.
   const lensa = async (ngawur, tanpanama, angkatan) => {
     await page.evaluate((a, b, c) => { window.__ngawur = a; window.__tanpanama = b; window.__angkatan = c; window.__calls = window.__calls.filter(c => !c.startsWith('kamera')); }, ngawur, tanpanama, angkatan);

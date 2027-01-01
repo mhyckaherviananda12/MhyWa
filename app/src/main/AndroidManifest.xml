@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Mikrofon untuk pesan suara dan video, kamera untuk kamera di dalam aplikasi. Baru diminta saat tombolnya ditekan. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Tanpa ini WebView menganggap HP-nya tidak punya mikrofon, jadi video tidak bisa direkam. Tidak menanyakan apa-apa ke pengguna. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Lokasi hanya dicari saat tombol Lokasi di chat ditekan. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
