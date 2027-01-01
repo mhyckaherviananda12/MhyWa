@@ -96,6 +96,33 @@ exports.ruang = async (page, cek, out) => {
   cek('sesudah kamera, chatnya bisa dipakai lagi', await hilang('#cam') && await kena('#roomCam') && !(await nilai('#tabChat', e => e.classList.contains('covered'))));
 };
 
+// Di tab Komunitas.
+exports.komunitas = async (page, cek, out) => {
+  const { wait, text, klik, nilai, ada, hilang, foto, jumlah, kembali, kena } = alat(page, cek, out);
+  const urut = () => page.$$eval('#chatList > *', l => l.map(e => e.matches('.com-head') ? '[' + e.firstChild.textContent + ']' : e.matches('.note') ? e.querySelector('p').textContent : e.matches('.wa-row') ? e.querySelector('strong').textContent : e.textContent).join('|'));
+  cek('tab Komunitas dikelompokkan per komunitas', await urut() === '[PANITIA ACARA]|Grup baru "Desain poster" ditambahkan|[KOMUNITAS A]|Pengumuman|Mekatronika 24|Hanya materi' || console.log(await urut()));
+  cek('di atasnya cuma ada tombol plus', await hilang('#chatMore') && await hilang('#chatCam') && await hilang('#chatSeek') && !(await hilang('#chatNew')) && await nilai('#chatNew', e => e.getAttribute('aria-label')) === 'Komunitas baru' && await nilai('#chatNew', e => e.parentNode.getBoundingClientRect().right - e.getBoundingClientRect().right < 2));
+  cek('pengumuman memakai pengeras suara dan sematan', await nilai('#chatList .wa-row[data-id="555003@g.us"]', e => !!e.querySelector('.wa-face.horn svg') && !!e.querySelector('svg.pin') && !e.querySelector('.wa-dot')) && await jumlah('#chatList svg.pin') === 1);
+  cek('yang belum dibaca ditandai titik', await nilai('#chatList .wa-row[data-id="555001@g.us"]', e => !!e.querySelector('.wa-dot') && !e.querySelector('.wa-badge') && e.classList.contains('new')));
+  cek('tombolnya bisa disentuh', await kena('.com-head button') && await kena('#chatNew') && await kena('#chatList .note'));
+  await klik('#chatList .note'); await wait(700); await foto('hp-komunitas-isi');
+  cek('kabar grup baru membuka komunitasnya', await text('#chatTitle') === 'PANITIA ACARA' && await ada('chat seeCommunity {"chat":"666000@g.us"') && (await text('#chatList')).startsWith('Grup lain di komunitas iniDesain posterBelum diikuti'));
+  cek('sesudah dilihat kabarnya hilang', await kembali() && await text('#chatTitle') === 'Komunitas' && await urut() === '[KOMUNITAS A]|Pengumuman|Mekatronika 24|Hanya materi');
+  await klik('.com-head button'); await wait(700); await foto('hp-komunitas-semua');
+  cek('Lihat semua menampilkan seluruh isinya', await urut() === 'Pengumuman|Grup yang kamu ikuti|Mekatronika 24|Hanya materi|Grup lain di komunitas ini|Futsal Mekatronika|Untuk bergabung, buka komunitasnya di WhatsApp HP utama. Grupnya langsung muncul di sini.');
+  cek('grup yang belum diikuti tidak bisa dibuka', await nilai('#chatList .other', e => e.tagName) === 'DIV');
+  await kembali();
+  await klik('#chatList .wa-row[data-id="555003@g.us"]'); await wait(700);
+  cek('pengumuman bisa dibuka', !(await hilang('#roomBox')) && (await text('#msgList')).includes('Selamat datang'));
+  await kembali(); await wait(200);
+  await klik('#chatNew'); await wait(1100); await foto('hp-komunitas-plus');
+  cek('plus membuka Komunitas baru', await text('#freshTitle') === 'Komunitas baru' && await nilai('#freshName', e => document.activeElement === e));
+  await page.type('#freshName', 'Angkatan 24'); await klik('#freshNext'); await wait(900);
+  cek('komunitas dibuat dari sana', await ada('chat createGroup {"name":"Angkatan 24","parent":true,"members":[]}') && await hilang('#fresh') && await text('#chatTitle') === 'Komunitas');
+  await klik('#chatNew'); await wait(900);
+  cek('kembali dari sana langsung menutup lembarnya', await kembali() && await hilang('#fresh') && await kena('#chatNew'));
+};
+
 // Di tab Pembaruan.
 exports.status = async (page, cek, out) => {
   const { wait, text, klik, nilai, ada, hilang, foto, jumlah, kembali, mati, ketuk, kena } = alat(page, cek, out);

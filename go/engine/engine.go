@@ -194,6 +194,11 @@ func lineOf(cli *whatsmeow.Client, x *inbox) *line {
 			defer cancel()
 			return cli.GetJoinedGroups(ctx)
 		},
+		subs: func(j types.JID) ([]*types.GroupLinkTarget, error) {
+			ctx, cancel := context.WithTimeout(bg, 30*time.Second)
+			defer cancel()
+			return cli.GetSubGroups(ctx, j)
+		},
 		group: func(j types.JID) (*types.GroupInfo, error) {
 			ctx, cancel := context.WithTimeout(bg, 30*time.Second)
 			defer cancel()

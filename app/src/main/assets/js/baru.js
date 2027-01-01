@@ -4,19 +4,20 @@
   var A = window.Android, Chat = window.ChatView, K = Chat.kit, Gerak = window.Gerak;
   var $ = function (id) { return document.getElementById(id); }, el = K.el, icon = K.icon, call = K.call;
   var ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('');
-  var mode = '', people = [], often = [], me = '', picked = [], moving = null, spots = {}, asked = 0;
+  var mode = '', first = 'chat', people = [], often = [], me = '', picked = [], moving = null, spots = {}, asked = 0;
 
   /* ---------- Membuka dan menutup ---------- */
 
-  function open() {
+  // Tombol plus di tab Komunitas langsung membuka Komunitas baru.
+  function open(to) {
     if (mode) return;
     var turn = ++asked;
-    mode = 'chat'; picked = [];
+    mode = first = to || 'chat'; picked = [];
     $('freshFind').value = '';
     // Daftarnya disiapkan dulu sebentar, supaya lembarnya naik dengan isi yang sudah lengkap.
-    var there = false, got = call('contacts').then(function (r) { people = r.people; often = r.often || []; me = r.me || ''; there = true; }, K.fail);
+    var there = first !== 'chat', got = there ? Promise.resolve() : call('contacts').then(function (r) { people = r.people; often = r.often || []; me = r.me || ''; there = true; }, K.fail);
     Promise.race([got, new Promise(function (ok) { setTimeout(ok, 170); })]).then(function () {
-      if (mode !== 'chat' || turn !== asked) return;
+      if (mode !== first || turn !== asked) return;
       if (moving) moving.stop(); // penutupan sebelumnya diselesaikan dulu, karena ikut mengosongkan daftarnya
       draw();
       $('fresh').hidden = false;
@@ -168,7 +169,7 @@
     box.appendChild(c);
     box.appendChild(el('p', 'fact', group ? picked.length + ' anggota akan langsung ditambahkan.' : 'Grup pengumumannya dibuat otomatis. Grup lain bisa dimasukkan lewat WhatsApp di HP utama.'));
     if (group) box.appendChild(card('Anggota', picked.map(function (p) { return function () { var b = row(p, ''); b.disabled = true; return b; }; }), true));
-    setTimeout(function () { i.focus(); }, 320);
+    setTimeout(function () { if (i.isConnected) i.focus(); }, moving || $('fresh').hidden ? 480 : 320);
   }
 
   function choose(c) {
@@ -219,7 +220,7 @@
   function back() {
     if (posting) { stopPost(); return true; }
     if (!mode) return false;
-    if (mode === 'name') go('group'); else if (mode !== 'chat') { picked = []; go('chat'); } else close();
+    if (mode === 'name') go('group'); else if (mode !== first) { picked = []; go('chat'); } else close();
     return true;
   }
 

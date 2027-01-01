@@ -188,6 +188,9 @@ func chatDo(x *inbox, b *bridge, online bool, method string, a chatArgs) (any, e
 		return x.stickers()
 	case "starred":
 		return x.starred()
+	case "seeCommunity":
+		x.seeLinks(a.Chat)
+		return true, nil
 	case "dropSticker":
 		x.mu.Lock()
 		x.exec(`UPDATE stickers SET used=0 WHERE sum=?`, a.ID)
@@ -264,6 +267,8 @@ func chatDo(x *inbox, b *bridge, online bool, method string, a chatArgs) (any, e
 		return true, b.chatOlder(a.Chat)
 	case "face":
 		return b.face(ctx, a.Chat)
+	case "otherGroups":
+		return b.otherGroups(a.Chat)
 	case "photo":
 		return b.photo(ctx, a.Chat)
 	}
@@ -302,7 +307,7 @@ func (x *inbox) list() (any, error) {
 	}
 	var fresh int
 	_ = x.db.QueryRow(`SELECT COUNT(*) FROM msgs WHERE chat=? AND mine=0 AND seen=0 AND at>?`, statusRoom, now-int64(statusTTL.Seconds())).Scan(&fresh)
-	return map[string]any{"version": version, "chats": chats, "status": fresh, "faces": x.knownFaces(), "communities": x.communities()}, rows.Err()
+	return map[string]any{"version": version, "chats": chats, "status": fresh, "faces": x.knownFaces(), "communities": x.communities(), "links": x.links()}, rows.Err()
 }
 
 func roomName(id string) string {
@@ -1051,6 +1056,7 @@ func (b *bridge) chatEvent(evt any, parse func(types.JID, *webMessage) (*events.
 		if v.Name != nil {
 			x.rename(v.JID, v.Name.Name)
 		}
+		b.groupLinked(v)
 		b.groupNews(v)
 	case *events.Picture:
 		b.faceChanged(v.JID)
@@ -1063,7 +1069,7 @@ func (b *bridge) chatEvent(evt any, parse func(types.JID, *webMessage) (*events.
 	case *events.CallOfferNotice:
 		b.called(v.BasicCallMeta, v.Media == "video")
 	case *events.JoinedGroup:
-		x.rename(v.JID, v.Name)
+		b.learnGroup(&v.GroupInfo)
 	case *events.Pin:
 		b.pinRoom(v.JID, v.Action.GetPinned())
 	case *events.Archive:

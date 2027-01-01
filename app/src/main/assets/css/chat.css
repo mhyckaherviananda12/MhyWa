@@ -131,9 +131,6 @@
 .wa-face.stack img, .wa-face.stack::after { border-radius: 14px; }
 .wa-face.stack::before { content: ''; position: absolute; left: -7px; top: 5px; bottom: 5px; width: 14px; border-radius: 9px 0 0 9px; background: #3A3D3D; box-shadow: -1.5px 0 0 var(--base); z-index: -1; }
 .wa-txt div > svg.next { width: 17px; height: 17px; margin-left: auto; stroke-width: 2.2; }
-.wa-row.inside { padding-left: 40px; min-height: 72px; }
-.wa-row.inside .wa-face { width: 42px; height: 42px; }
-.wa-row.inside::after { left: 95px; }
 .wa-txt div > svg.pin { width: 21px; height: 21px; fill: currentColor; stroke-width: 1.4; transform: rotate(38deg); }
 
 /* Tab melayang di bawah. */

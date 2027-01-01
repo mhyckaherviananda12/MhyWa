@@ -41,7 +41,7 @@
 
   /* ---------- Kilau di titik yang disentuh ---------- */
 
-  var SHINE = '.glass:not(.wa-tabs), .wa-ic, .wa-row, .wa-archive, .wa-story, .wa-tabs button, .wa-chips button, .wa-set .list button, .wa-set .act, .check button, .switch button, .wa-sheet button, .wa-get, .wa-more';
+  var SHINE = '.glass:not(.wa-tabs), .wa-ic, .com-head button, .wa-row:not(.other), .wa-archive, .wa-story, .wa-tabs button, .wa-chips button, .wa-set .list button, .wa-set .act, .check button, .switch button, .wa-sheet button, .wa-get, .wa-more';
   var last = { x: 0, y: 0 };
   document.addEventListener('pointerdown', function (e) {
     last = { x: e.clientX, y: e.clientY };

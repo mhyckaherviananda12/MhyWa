@@ -14,3 +14,9 @@ INSERT OR REPLACE INTO pins(chat,id,live,at,until) VALUES('12036@g.us','A1',1,st
 INSERT INTO msgs(chat,id,sender,who,at,kind,mime,size,w,h,file,del) VALUES('status','S1','628222@s.whatsapp.net','Sari Contoh',strftime('%s','now')-900,'foto','image/png',200000,4,3,'fedcba9876543210fedcba9876543210.png',1);
 INSERT OR REPLACE INTO faces(jid,file,at) VALUES('aku','00112233445566778899aabbccddeeff.jpg',strftime('%s','now'));
 INSERT OR REPLACE INTO stickers(sum,raw,at,file,find,fav,used) VALUES('a0a1a2a3a4a5a6a7a8a9b0b1b2b3b4b5',X'',strftime('%s','now'),'a0a1a2a3a4a5a6a7a8a9b0b1b2b3b4b5.webp','Contoh',strftime('%s','now'),0);
+INSERT OR REPLACE INTO communities(jid,name) VALUES('12077@g.us','PLK CONTOH');
+INSERT OR REPLACE INTO chats(jid,raw,name,at,unread,parent,news,archived) VALUES('12078@g.us','12078@g.us','PLK CONTOH',strftime('%s','now')-90000,0,'12077@g.us',1,0);
+INSERT OR REPLACE INTO chats(jid,raw,name,at,unread,parent,news,archived) VALUES('12079@g.us','12079@g.us','Panitia',strftime('%s','now')-80000,2,'12077@g.us',0,0);
+INSERT INTO msgs(chat,id,sender,who,at,kind,text) VALUES('12078@g.us','K1','628333@s.whatsapp.net','Raka Contoh',strftime('%s','now')-90000,'teks','Rapat hari Senin');
+INSERT INTO msgs(chat,id,sender,who,at,kind,text) VALUES('12079@g.us','K2','628222@s.whatsapp.net','Sari Contoh',strftime('%s','now')-80000,'teks','Siap hadir');
+INSERT OR REPLACE INTO links(jid,parent,name,at) VALUES('12080@g.us','12077@g.us','Desain',strftime('%s','now')-3600);

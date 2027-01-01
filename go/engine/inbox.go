@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS chats(
 	members TEXT NOT NULL DEFAULT '', size INTEGER NOT NULL DEFAULT 0,
 	parent TEXT NOT NULL DEFAULT '', news INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS communities(jid TEXT PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS links(jid TEXT PRIMARY KEY, parent TEXT NOT NULL, name TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS stars(chat TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(chat, id));
 CREATE TABLE IF NOT EXISTS pins(chat TEXT NOT NULL, id TEXT NOT NULL, live INTEGER NOT NULL, at INTEGER NOT NULL, until INTEGER NOT NULL, PRIMARY KEY(chat, id));
 CREATE TABLE IF NOT EXISTS stickers(sum TEXT PRIMARY KEY, raw BLOB NOT NULL, at INTEGER NOT NULL, file TEXT NOT NULL DEFAULT '', find TEXT NOT NULL DEFAULT '', fav INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0);
@@ -137,6 +138,7 @@ type line struct {
 	lookup    func(ctx context.Context, digits string) (types.JID, bool, error)
 	create    func(whatsmeow.ReqCreateGroup) (*types.GroupInfo, error)
 	groups    func() ([]*types.GroupInfo, error)
+	subs      func(community types.JID) ([]*types.GroupLinkTarget, error)
 	group     func(types.JID) (*types.GroupInfo, error)
 	known     func(chat types.JID) []anchor
 	picture   portrait
@@ -881,7 +883,7 @@ func (x *inbox) tidy(now time.Time) {
 func (x *inbox) wipe() {
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	for _, t := range []string{"msgs", "chats", "reacts", "faces", "communities", "stars", "favs", "pins", "stickers"} {
+	for _, t := range []string{"msgs", "chats", "reacts", "faces", "communities", "links", "stars", "favs", "pins", "stickers"} {
 		x.exec(`DELETE FROM ` + t)
 	}
 	x.exec(`VACUUM`)

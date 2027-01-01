@@ -25,6 +25,7 @@ const chatMock = window => {
     '628444@s.whatsapp.net': [m(20000, { sender: '628444@s.whatsapp.net', who: 'Toko Lama', text: 'Promo' })]
   };
   const LINGKUP = { '555001@g.us': 1, '555002@g.us': 1, '555003@g.us': 1 };
+  const kabar = { '666000@g.us': [{ id: '666002@g.us', name: 'Desain poster', at: now - 7000 }] };
   const favorit = { [RAKA]: true };
   const LAMA = '12099@g.us';
   const names = { [E1]: 'Kelas Mekatronika E1', [SARI]: 'Sari Dewi', [RAKA]: 'Raka Pratama', [LAMA]: 'Alumni SMA', '555001@g.us': 'Mekatronika 24', '555002@g.us': 'Hanya materi', '555003@g.us': 'KOMUNITAS A', '628444@s.whatsapp.net': 'Toko Lama' }, unread = { [SARI]: 2, '555001@g.us': 3 };
@@ -45,14 +46,15 @@ const chatMock = window => {
   const jawab = {
     face: a => { muka[a.chat] = SENYUM[a.chat] ? lukis(SENYUM[a.chat]) : ''; return { file: muka[a.chat] }; },
     photo: a => { if (!SENYUM[a.chat]) throw new Error('Tidak ada foto profil, atau disembunyikan pemiliknya.'); return { file: 'logo.svg' }; },
-    list: () => ({ version, status: people[0].fresh, faces: Object.assign({}, muka), communities: { '555000@g.us': 'KOMUNITAS A' }, chats: Object.keys(rooms).map(id => {
+    list: () => ({ version, status: people[0].fresh, faces: Object.assign({}, muka), communities: { '555000@g.us': 'KOMUNITAS A', '666000@g.us': 'PANITIA ACARA' }, links: JSON.parse(JSON.stringify(kabar)), chats: Object.keys(rooms).map(id => {
       const l = rooms[id][rooms[id].length - 1];
       return { id, name: names[id], group: id.endsWith('g.us'), at: l.at, unread: unread[id] || 0, pinned: !!semat[id], fav: !!favorit[id], archived: id === '628444@s.whatsapp.net', parent: LINGKUP[id] ? '555000@g.us' : '', news: id === '555003@g.us', last: l.text || label[l.kind] || '', kind: l.kind, who: l.who, mine: l.mine, state: l.state };
     }).sort((a, b) => b.pinned - a.pinned || b.at - a.at).concat(rooms[LAMA] ? [] : [{ id: LAMA, name: names[LAMA], group: true, at: 0, last: '' }]) }),
+    seeCommunity: a => { delete kabar[a.chat]; version++; return true; }, otherGroups: a => ({ groups: a.chat === '555000@g.us' ? [{ id: '555009@g.us', name: 'Futsal Mekatronika', group: true }] : [{ id: '666002@g.us', name: 'Desain poster', group: true }] }),
     messages: a => a.version === version ? { same: true, version } : { version, msgs: rooms[a.chat] || [], more: false, pins: a.chat === E1 ? tempel : [] },
     statuses: () => ({ people }), contacts: () => ({ often: [RAKA, SARI], me: '628111@s.whatsapp.net', people: Object.keys(names).map(id => ({ id, name: names[id], group: id.endsWith('g.us'), last: '' })).concat(window.__banyak || []).concat([{ id: '628111@s.whatsapp.net', name: 'Akun Contoh' }]) }),
     lookup: a => { if (a.text.includes('0000')) throw new Error('Nomor ini tidak terdaftar di WhatsApp.'); names['628999@s.whatsapp.net'] = '+62 899-9'; return { id: '628999@s.whatsapp.net', name: '+62 899-9' }; },
-    createGroup: a => { const id = (++n) + '77@g.us'; names[id] = a.name; rooms[id] = [m(0, { kind: 'info', text: 'Grup dibuat' })]; version++; return { id, name: a.name, group: true }; },
+    createGroup: a => { const id = (++n) + '77@g.us'; if (a.parent) return { id, name: a.name, group: true }; names[id] = a.name; rooms[id] = [m(0, { kind: 'info', text: 'Grup dibuat' })]; version++; return { id, name: a.name, group: true }; },
     postStatus: a => { tulisan().items.push(m(0, Object.assign({}, kamu, { text: a.text, bg: 0xFF000000 + a.bg }))); version++; return {}; },
     open: a => { if (unread[a.chat]) { unread[a.chat] = 0; version++; } return true; },
     seen: a => { const x = find(a); if (x && !x.seen) { x.seen = true; people[0].fresh--; version++; } return true; },

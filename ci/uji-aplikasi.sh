@@ -56,7 +56,7 @@ adb shell "cat /data/local/tmp/rekaman.mp4 | run-as $PKG sh -c 'cat > files/engi
 adb shell "echo '<map><boolean name=\"paired\" value=\"true\" /><boolean name=\"enabled\" value=\"false\" /></map>' | run-as $PKG sh -c 'cat > shared_prefs/mhywa.xml'"
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8; ke_aplikasi; sambung_devtools
 tunggu_js "document.querySelectorAll('#chatList .wa-row').length > 0" 20 >/dev/null
-periksa "langsung ke daftar chat" "document.querySelectorAll('#chatList .wa-row').length + ' ' + document.querySelector('#chatFilter [data-tab=all] em').textContent + ' ' + document.querySelector('#chatNote').textContent.slice(0, 27)" "^2 1 Sambungannya sedang dimatik"
+periksa "langsung ke daftar chat" "document.querySelectorAll('#chatList .wa-row').length + ' ' + document.querySelector('#chatFilter [data-tab=all] em').textContent + ' ' + document.querySelector('#chatNote').textContent.slice(0, 27)" "^3 2 Sambungannya sedang dimatik"
 periksa "foto profil tampil" "String((document.querySelector('#chatList .wa-row .wa-face img')||{}).naturalWidth > 10)" "true"
 layar 20_chat
 # Isi halaman sampai tepi layar, tapi jamnya tetap tampil dan tombolnya tidak tertutup.
@@ -120,6 +120,9 @@ layar 22e_hp_obrolan_baru
 js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
 js "document.querySelector('#chatFilter [data-tab=status]').click(); 'ok'" >/dev/null; sleep 2
 layar 22f_hp_pembaruan
+js "document.querySelector('#chatFilter [data-tab=com]').click(); 'ok'" >/dev/null; sleep 2
+periksa "komunitas dikelompokkan seperti di WhatsApp" "document.querySelector('#chatList .com-head').textContent + ' ' + !!document.querySelector('#chatList .wa-face.horn') + ' ' + document.querySelectorAll('#chatList .wa-row').length + ' ' + document.querySelector('#chatList .note p').textContent" "^PLK CONTOHLihat semua true 3 Grup baru .Desain. ditambahkan$"
+layar 22h_hp_komunitas
 js "document.querySelector('#chatFilter [data-tab=all]').click(); 'ok'" >/dev/null; sleep 2
 # Emulator menggambar dengan prosesor, jadi bingkainya bisa jarang sekali. Yang dipastikan animasinya berjalan dan berakhir di tempatnya.
 REKAM="window.__g=[]; window.__t=[]; window.__a=0; (function f(){ var r=document.querySelector('#chatRoom'); window.__g.push(Math.round(r.getBoundingClientRect().left)); window.__t.push(Math.round(performance.now())); window.__a=Math.max(window.__a, r.getAnimations().length); if (performance.now() - window.__t[0] < 3500) requestAnimationFrame(f); })();"

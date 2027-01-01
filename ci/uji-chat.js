@@ -22,8 +22,8 @@ module.exports = async (page, cek, out) => {
   await klik('#chatList .wa-archive'); await wait(200); await foto('hp-chat-arsip');
   cek('arsip terbuka', await isi() === 'Toko Lama' && await text('#chatTitle') === 'Diarsipkan' && !(await sembunyi('#chatHome')) && await sembunyi('#chips'));
   await klik('#chatHome'); await wait(100);
-  await klik('#chatList .wa-row.com'); await wait(300); await foto('hp-chat-komunitas');
-  cek('isi komunitas', await isi() === 'Pengumuman,Mekatronika 24,Hanya materi' && await text('#chatTitle') === 'KOMUNITAS A');
+  await klik('#chatList .wa-row.com'); await wait(500); await foto('hp-chat-komunitas');
+  cek('isi komunitas', await isi() === 'Pengumuman,Mekatronika 24,Hanya materi,Futsal Mekatronika' && await text('#chatTitle') === 'KOMUNITAS A');
   cek('kembali dari komunitas', await kembali() && await text('#chatTitle') === 'Chat');
   const saring = i => klik(`#chips button:nth-child(${i})`);
   await saring(4); await wait(100);
@@ -32,7 +32,8 @@ module.exports = async (page, cek, out) => {
   cek('saringan favorit', await isi() === 'Raka Pratama');
   await saring(1);
   await tab('com'); await wait(400); await foto('hp-komunitas');
-  cek('tab komunitas', await isi() === 'KOMUNITAS A,Pengumuman,Mekatronika 24,Hanya materi');
+  const baru = require('./uji-baru.js');
+  await baru.komunitas(page, cek, out);
   await tab('all');
   cek('foto sendiri tampil di tab Anda', await page.$eval('#chatFilter [data-tab="set"] .wa-face img', e => e.naturalWidth > 0));
   cek('lingkaran status di foto', !!(await page.$('#chatList .wa-row[data-id="628222@s.whatsapp.net"] .wa-face.ring.fresh')) && !!(await page.$('#chatList .wa-row[data-id="628333@s.whatsapp.net"] .wa-face.ring.seen')));
