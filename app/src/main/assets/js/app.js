@@ -105,8 +105,8 @@
       var i = document.createElement('img');
       i.alt = '';
       i.src = A.mediaBase() + r.file;
-      i.onload = function () { if ($('meFace').firstChild) $('meFace').firstChild.appendChild(i); };
-    }, function () { /* yang kecil tetap tampil */ });
+      i.onload = function () { Chat.myPhoto(i.src, i); };
+    }, function () { setTimeout(function () { faceAsked = false; }, 150000); /* dicoba lagi nanti */ });
   }
 
   function drawUsage(u) {
@@ -223,6 +223,6 @@
   };
 
   if (A) refresh(); else showPage('link');
-  setInterval(function () { if (!document.hidden) refresh(); }, 1200);
+  setInterval(function () { if (!document.hidden && !window.Gerak.busy()) refresh(); }, 1200);
   document.addEventListener('visibilitychange', refresh);
 })();

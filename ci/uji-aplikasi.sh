@@ -56,6 +56,7 @@ tunggu_js "document.querySelectorAll('#chatList .wa-row').length > 0" 20 >/dev/n
 periksa "langsung ke daftar chat" "document.querySelectorAll('#chatList .wa-row').length + ' ' + document.querySelector('#chatFilter [data-tab=all] em').textContent + ' ' + document.querySelector('#chatNote').textContent.slice(0, 27)" "^2 1 Sambungannya sedang dimatik"
 periksa "foto profil tampil" "String((document.querySelector('#chatList .wa-row .wa-face img')||{}).naturalWidth > 10)" "true"
 layar 20_chat
+periksa "foto sendiri tampil di tab Anda" "String(document.querySelector('#chatFilter [data-tab=set] .wa-face img').naturalWidth > 10)" "true"
 periksa "ukuran tampilan mengecil" "String(Math.round(100 * screen.width / innerWidth))" "^(8[234]|7[0-9])$"
 periksa "chat yang disematkan di paling atas" "document.querySelector('#chatList .wa-row').dataset.id + ' ' + !!document.querySelector('#chatList .wa-row svg.pin')" "^628222@s.whatsapp.net true$"
 js "document.querySelector('#chatFilter [data-tab=status]').click(); 'ok'" >/dev/null; sleep 2
@@ -91,6 +92,26 @@ periksa "tombol kembali menutup obrolan dulu" "String(document.querySelector('#r
 js "document.querySelector('#chatFilter [data-tab=set]').click(); 'ok'" >/dev/null; sleep 3
 periksa "halaman Anda tampil" "document.querySelector('#chatTitle').textContent + ' ' + document.querySelector('#meState').textContent + ' ' + document.querySelector('#useText').textContent" "^Anda Sambungan dimatikan [0-9]+ KB"
 layar 22_atur
+
+# 4a. Layar seukuran HP, chatnya bergeser masuk dan keluar di atas daftarnya
+adb shell wm size 1080x2340; adb shell wm density 420; sleep 6
+ke_aplikasi
+layar 22b_hp_anda
+js "document.querySelector('#chatFilter [data-tab=all]').click(); 'ok'" >/dev/null; sleep 2
+periksa "ukuran HP memakai satu panel" "String(innerWidth < 760) + ' ' + getComputedStyle(document.querySelector('#chatRoom')).display" "^true none$"
+REKAM="window.__g=[]; (function f(){ window.__g.push(Math.round(document.querySelector('#chatRoom').getBoundingClientRect().left)); if (window.__g.length < 70) requestAnimationFrame(f); })();"
+HALUS="window.__g.filter(function(x, i, a){ return x > 0 && x < innerWidth && a.indexOf(x) === i; }).length"
+js "$REKAM document.querySelector('#chatList .wa-row[data-id=\"12036@g.us\"]').click(); 'ok'" >/dev/null; sleep 5
+periksa "chat bergeser masuk" "String($HALUS > 2) + ' ' + window.__g[69] + ' ' + getComputedStyle(document.querySelector('#chatSide')).visibility + ' ' + document.querySelector('#tabChat').className" "^true 0 hidden wa in-room$"
+layar 22c_hp_ruang
+js "$REKAM window.onAndroidBack(); 'ok'" >/dev/null; sleep 5
+periksa "chat bergeser keluar" "String($HALUS > 2) + ' ' + document.querySelector('#roomBox').hidden + ' ' + getComputedStyle(document.querySelector('#chatSide')).visibility + ' ' + document.querySelector('#tabChat').className" "^true true visible wa$"
+js "document.querySelector('#chatMore').click(); 'ok'" >/dev/null; sleep 2
+layar 22d_hp_pilihan
+js "window.onAndroidBack(); 'ok'" >/dev/null; sleep 2
+periksa "pilihan tertutup lagi" "String(document.querySelector('#sheet').hidden)" "true"
+adb shell wm size reset; adb shell wm density reset; sleep 6
+ke_aplikasi
 
 # 4b. Rekaman suara dan kamera sungguhan di HP, hasilnya ditampung halaman
 adb shell pm grant $PKG android.permission.RECORD_AUDIO

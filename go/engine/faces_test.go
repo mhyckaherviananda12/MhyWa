@@ -87,6 +87,38 @@ func TestFotoProfil(t *testing.T) {
 	}
 }
 
+// Foto sendiri dipakai di tab Anda. Kalau versi kecilnya tidak diberi server, dipakai yang penuh.
+func TestFotoSendiri(t *testing.T) {
+	r := newChatRig(t)
+	ready := false
+	r.line.picture = func(_ context.Context, who types.JID, small bool) (string, string, error) {
+		if small || !ready {
+			return "", "", nil
+		}
+		return "penuh", "https://pps.whatsapp.net/penuh", nil
+	}
+	old := loadFace
+	defer func() { loadFace = old }()
+	loadFace = func(context.Context, string) ([]byte, error) { return jpg(8, 8), nil }
+	get := func() (string, bool) {
+		var out struct{ File string }
+		var list struct{ Faces map[string]string }
+		if err := r.call("face", map[string]any{"chat": "aku"}, &out); err != nil {
+			t.Fatal(err)
+		}
+		_ = r.call("list", nil, &list)
+		_, known := list.Faces["aku"]
+		return out.File, known
+	}
+	if file, known := get(); file != "" || known {
+		t.Fatal("belum ada, jangan dianggap pasti tidak punya", file, known)
+	}
+	ready = true
+	if file, known := get(); file == "" || !known {
+		t.Fatal(file, known)
+	}
+}
+
 // Tidak ada pesan yang hilang diam diam. Yang isinya tidak dikirim tetap ada tandanya.
 func TestPesanTanpaIsiTetapTampil(t *testing.T) {
 	r := newChatRig(t)

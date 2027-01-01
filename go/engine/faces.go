@@ -81,6 +81,9 @@ func (b *bridge) face(ctx context.Context, id string) (any, error) {
 	b.faces.mu.Lock()
 	defer b.faces.mu.Unlock()
 	file, fresh := x.savedFace(id, b.now())
+	if id == "aku" && file == "" {
+		fresh = false // foto sendiri dicari terus sampai ketemu
+	}
 	if fresh || b.now().Before(b.faces.until) || b.line.picture == nil {
 		return map[string]any{"file": file}, nil
 	}
@@ -91,6 +94,10 @@ func (b *bridge) face(ctx context.Context, id string) (any, error) {
 		// Biasanya karena terlalu sering bertanya. Berhenti sebentar, inisialnya tetap tampil.
 		b.faces.until = b.now().Add(2 * time.Minute)
 		return map[string]any{"file": file}, nil
+	}
+	if address == "" && id == "aku" {
+		// Untuk nomor sendiri server kadang tidak memberi versi kecilnya, padahal yang penuh ada.
+		pic, address, _ = b.line.picture(ctx, b.person1(j), false)
 	}
 	name := ""
 	if address != "" {
@@ -211,7 +218,7 @@ func (x *inbox) dropFace(file string) {
 func (x *inbox) knownFaces() map[string]string {
 	out := map[string]string{}
 	now := time.Now()
-	rows, err := x.db.Query(`SELECT jid,file FROM faces WHERE at>CASE WHEN file='' THEN ? ELSE ? END`, now.Add(-faceNone).Unix(), now.Add(-faceFresh).Unix())
+	rows, err := x.db.Query(`SELECT jid,file FROM faces WHERE at>CASE WHEN file='' THEN ? ELSE ? END AND NOT (jid='aku' AND file='')`, now.Add(-faceNone).Unix(), now.Add(-faceFresh).Unix())
 	if err != nil {
 		return out
 	}

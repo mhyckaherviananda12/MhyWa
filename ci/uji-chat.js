@@ -6,7 +6,7 @@ module.exports = async (page, cek, out) => {
   const ada = nama => page.evaluate(n => window.__calls.some(c => c.startsWith(n)), nama);
   const sembunyi = sel => page.$eval(sel, e => e.hidden || e.offsetParent === null);
   const foto = nama => page.screenshot({ path: `${out}/${nama}.png` });
-  const kembali = () => page.evaluate(() => window.onAndroidBack());
+  const kembali = async () => { const r = await page.evaluate(() => window.onAndroidBack()); await wait(430); return r; };
   const pesan = i => `#msgList .m[data-id="M${i}"]`;
 
   await page.setViewport({ width: 412, height: 915, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -34,6 +34,7 @@ module.exports = async (page, cek, out) => {
   await tab('com'); await wait(400); await foto('hp-komunitas');
   cek('tab komunitas', await isi() === 'KOMUNITAS A,Pengumuman,Mekatronika 24,Hanya materi');
   await tab('all');
+  cek('foto sendiri tampil di tab Anda', await page.$eval('#chatFilter [data-tab="set"] .wa-face img', e => e.naturalWidth > 0));
   cek('lingkaran status di foto', !!(await page.$('#chatList .wa-row[data-id="628222@s.whatsapp.net"] .wa-face.ring.fresh')) && !!(await page.$('#chatList .wa-row[data-id="628333@s.whatsapp.net"] .wa-face.ring.seen')));
   cek('pengirim di grup memakai titik dua seperti WhatsApp', (await text('#chatList .wa-row[data-id="12036@g.us"] p')).startsWith('Anda: Oke'));
   await klik('#chatMore'); await wait(300); await foto('hp-chat-lainnya');
@@ -215,6 +216,26 @@ module.exports = async (page, cek, out) => {
   cek('emoji saja tampil besar', await page.$$eval('#msgList .wa-body.big', l => l.length) === 1);
   await kembali(); await wait(100);
 
+  // Ketukan cepat beruntun tidak boleh membuat layarnya tersangkut di tengah gerakan.
+  const baris = id => `#chatList .wa-row[data-id="${id}"]`, E1 = '12036@g.us', SARI = '628222@s.whatsapp.net';
+  const rapi = () => page.evaluate(() => { const c = document.querySelector('#tabChat').className, r = document.querySelector('#chatRoom'), s = document.querySelector('#chatSide'); return [c, r.style.transform, r.getAnimations().length + s.getAnimations().length, document.querySelector('#roomBox').hidden, getComputedStyle(s).visibility].join('|'); });
+  for (const jeda of [0, 30, 90, 200, 330]) {
+    await klik(baris(E1)); await wait(jeda);
+    await page.evaluate(() => window.onAndroidBack()); await wait(jeda);
+    await klik(baris(SARI)); await wait(jeda);
+    await page.evaluate(() => window.onAndroidBack()); await wait(jeda);
+    await klik(baris(E1)); await wait(900);
+    const buka = await rapi(), nama = await text('#roomName'), isi = await page.$$eval('#msgList .m', l => l.length);
+    await page.evaluate(() => window.onAndroidBack()); await wait(700);
+    const tutup = await rapi();
+    cek('ketukan cepat tetap rapi, jeda ' + jeda, buka === 'wa in-room||0|false|hidden' && nama === 'Kelas Mekatronika E1' && isi > 10 && tutup === 'wa||0|true|visible' || console.log(buka, nama, isi, tutup));
+  }
+  for (const t of ['set', 'status', 'call', 'com', 'set', 'all']) { await tab(t); await wait(40); }
+  await wait(600);
+  cek('pindah tab cepat berakhir di tab yang benar', await text('#chatTitle') === 'Chat' && await page.$eval('#chatScroll', e => e.getAnimations().length) === 0 && await page.$eval('#chatFilter > i', e => e.style.transform) === 'translateX(300%)' && !(await page.$eval('#glow', e => e.classList.contains('on'))));
+  await klik('#chatMore'); await wait(60); await page.evaluate(() => window.onAndroidBack()); await wait(50); await klik('#chatMore'); await wait(500);
+  cek('pilihan yang dibuka lagi saat menutup tetap tampil', !(await sembunyi('#sheet')) && (await text('#sheetBox')).includes('Pengaturan'));
+  await kembali();
   await klik('#chatNew'); await wait(400);
   await foto('hp-chat-baru');
   cek('kontak untuk chat baru', await text('#chatTitle') === 'Chat baru' && await page.$$eval('#chatList .wa-row', l => l.length) === 8);

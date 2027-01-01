@@ -21,6 +21,8 @@ import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
+import android.view.Display;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -81,6 +83,7 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(getResources().getColor(R.color.latar, getTheme()));
         setContentView(web);
+        smooth();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -91,7 +94,8 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setUseWideViewPort(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        // Foto profil boleh diingat halaman, jadi tidak dibaca ulang tiap barisnya digambar. Berkas lain tetap memakai aturannya sendiri.
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
@@ -114,6 +118,20 @@ public class MainActivity extends Activity {
 
         web.loadUrl(START_URL);
         if (Prefs.enabled(this)) LinkService.start(this);
+    }
+
+    /** Minta layar memakai kecepatan tertingginya, misalnya 120 Hz, supaya gerakannya halus. Sistem tetap boleh menolak saat hemat daya. */
+    private void smooth() {
+        try {
+            Display screen = getWindowManager().getDefaultDisplay();
+            Display.Mode now = screen.getMode(), best = now;
+            for (Display.Mode m : screen.getSupportedModes()) {
+                if (m.getPhysicalWidth() == now.getPhysicalWidth() && m.getPhysicalHeight() == now.getPhysicalHeight() && m.getRefreshRate() > best.getRefreshRate()) best = m;
+            }
+            WindowManager.LayoutParams p = getWindow().getAttributes();
+            p.preferredDisplayModeId = best.getModeId();
+            getWindow().setAttributes(p);
+        } catch (RuntimeException ignored) { /* memakai kecepatan bawaan */ }
     }
 
     /* ---------------- Penyajian assets ---------------- */

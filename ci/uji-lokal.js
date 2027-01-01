@@ -37,6 +37,7 @@ const chatMock = window => {
   const find = a => (a.chat === 'status' ? people.flatMap(p => p.items) : rooms[a.chat]).find(x => x.id === a.id);
   const muka = {}, SENYUM = { [SARI]: '#D98E73', [E1]: '#5E8FB0', aku: '#7C6BB0' };
   const lukis = warna => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = warna; x.fillRect(0, 0, 96, 96); x.fillStyle = '#F3E2D0'; x.beginPath(); x.arc(48, 40, 18, 0, 7); x.arc(48, 96, 34, 0, 7); x.fill(); return c.toDataURL(); };
+  if (JSON.parse(localStorage.getItem('__info') || '{}').paired) muka.aku = lukis(SENYUM.aku); // sudah tersimpan dari pemakaian sebelumnya
   const jawab = {
     face: a => { muka[a.chat] = SENYUM[a.chat] ? lukis(SENYUM[a.chat]) : ''; return { file: muka[a.chat] }; },
     photo: a => { if (!SENYUM[a.chat]) throw new Error('Tidak ada foto profil, atau disembunyikan pemiliknya.'); return { file: 'logo.svg' }; },
@@ -164,7 +165,7 @@ module.exports = async (page, catat, out) => {
   await foto('hp-anda');
   cek('tidak ada titik dua di halaman Anda', !(await page.$eval('#setPane', e => e.innerText.includes(':'))));
   const buka = async nama => { await page.$eval(`#setPane [data-pane="${nama}"]`, e => e.click()); await wait(500); };
-  const balik = async () => { const r = await page.evaluate(() => window.onAndroidBack()); await wait(150); return r; };
+  const balik = async () => { const r = await page.evaluate(() => window.onAndroidBack()); await wait(430); return r; };
   await page.$eval('#toHistory', e => e.click()); await wait(200);
   cek('riwayat bisa diminta lagi', await page.evaluate(() => window.__calls.some(c => c.startsWith('chat refill'))) && (await text('#historyNote')).startsWith('Menyinkronkan'));
   await page.$eval('#myQr', e => e.click()); await wait(400); await foto('hp-anda-qr');
@@ -184,6 +185,7 @@ module.exports = async (page, catat, out) => {
   await page.evaluate(() => window.__simpan({ paired: true, enabled: false }));
   await page.reload({ waitUntil: 'networkidle0' }); await wait(500);
   cek('dibuka lagi saat mati tetap ke chat', !(await sembunyi('#tabChat')) && (await text('#chatNote')).includes('sedang dimatikan') && await page.$$eval('#chatList .wa-row', l => l.length) > 2);
+  cek('foto tab Anda tampil dari simpanan walau belum tersambung', await page.$eval('#chatFilter [data-tab="set"] .wa-face img', e => e.naturalWidth === 96));
   await foto('hp-mati');
   await page.$eval('#chatFilter [data-tab="set"]', e => e.click()); await wait(300);
   cek('nama tetap tampil saat mati', await text('#meName') === 'Akun Contoh');

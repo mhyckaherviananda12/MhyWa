@@ -12,3 +12,4 @@ INSERT OR REPLACE INTO faces(jid,file,at) VALUES('12036@g.us','00112233445566778
 UPDATE chats SET pinned=1 WHERE jid='628222@s.whatsapp.net';
 INSERT OR REPLACE INTO pins(chat,id,live,at,until) VALUES('12036@g.us','A1',1,strftime('%s','now')-400,strftime('%s','now')+86400);
 INSERT INTO msgs(chat,id,sender,who,at,kind,mime,size,w,h,file,del) VALUES('status','S1','628222@s.whatsapp.net','Sari Contoh',strftime('%s','now')-900,'foto','image/png',200000,4,3,'fedcba9876543210fedcba9876543210.png',1);
+INSERT OR REPLACE INTO faces(jid,file,at) VALUES('aku','00112233445566778899aabbccddeeff.jpg',strftime('%s','now'));
